@@ -5,3 +5,5 @@
 Лёгких browser-тестов пока нет: после их появления для них будет отдельная быстрая команда.
 
 Тяжёлые тесты используют системный Edge через Playwright и поднимают временный Vite-сервер на порту `5177`.
+
+В GitHub Actions (`CI=true`) используется Chromium, установленный командой `npx playwright install --with-deps chromium`. Workflow перед публикацией выполняет `npm ci`, проверку типов, эти browser-тесты и production-сборку. Тесты проверяют приложение через Vite dev-сервер; production nginx и AI upstream проверяются отдельно при первом релизе по инструкции в [deploy/README.md](../deploy/README.md).
