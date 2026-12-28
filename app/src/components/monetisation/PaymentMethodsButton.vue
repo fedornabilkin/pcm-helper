@@ -48,7 +48,7 @@ const paymentLogos = [
 <style>
 .boxb a.button {
   border-radius: 0.6rem;
-  border-color: white;
+  border-color: var(--app-surface);
   box-shadow: none;
 }
 
@@ -61,45 +61,20 @@ const paymentLogos = [
   box-shadow: 0 2px 4px hsl(0 0% 0% / 25%);
   animation: border-angle-rotate 4s infinite linear;
   border: 0.1rem solid transparent;
-  position: relative;
-}
-
-.boxb::after {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  padding: 0.1rem;
-  border-radius: inherit;
-  background: conic-gradient(
-    orange,
-    #fff,
-    #fff,
-    #fff,
-    #fff,
-    #fff,
-    #fff,
-    orange
-  );
-  content: '';
-  pointer-events: none;
-  transform: rotate(0deg);
-  animation: payment-border-spin 4s linear infinite;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  line-height: 0;
 }
 
 .boxb.b {
-  background: linear-gradient(white, white) padding-box,
+  background: linear-gradient(var(--app-surface), var(--app-surface)) padding-box,
     conic-gradient(
       from var(--border-angle),
       orange,
-      #fff,
-      #fff,
-      #fff,
-      #fff,
-      #fff,
-      #fff,
+      var(--app-surface),
+      var(--app-surface),
+      var(--app-surface),
+      var(--app-surface),
+      var(--app-surface),
+      var(--app-surface),
       orange
     ) border-box;
 }
@@ -107,10 +82,6 @@ const paymentLogos = [
 @keyframes border-angle-rotate {
   from { --border-angle: 0deg; }
   to { --border-angle: 360deg; }
-}
-
-@keyframes payment-border-spin {
-  to { transform: rotate(360deg); }
 }
 
 @property --border-angle {
@@ -131,7 +102,6 @@ const paymentLogos = [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boxb,
-  .boxb::after { animation: none; }
+  .boxb { animation: none; }
 }
 </style>
