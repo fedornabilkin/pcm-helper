@@ -1,0 +1,106 @@
+import {expect, test} from '@playwright/test'
+import {allTasks, createRounds, startPractice} from '../../src/pcm/practice/rounds'
+import {PCM_HINT_FILTERS} from '../../src/networker/entity/graph/pcmHint'
+
+const filters = PCM_HINT_FILTERS.map(item => item.value).sort()
+const codes = allTasks.map(task => task.id).sort()
+
+test.describe('@heavy Практикум', () => {
+  test('Все вопросы имеют уникальный код, один ответ и разбор каждого варианта', () => {
+    expect(new Set(codes).size).toBe(48)
+    expect(new Set(allTasks.map(task => task.prompt)).size).toBe(allTasks.length)
+    for (const task of allTasks) {
+      expect(task.id).toMatch(/^PCM-\d{3}$/)
+      expect(task.situation).toMatch(/\?$/)
+      expect(task.principle.trim()).toBeTruthy()
+      expect(task.options).toHaveLength(task.skill === 'filter' ? 6 : 4)
+      expect(task.options.filter(item => item.correct)).toHaveLength(1)
+      for (const field of ['id', 'label', 'explanation'] as const) {
+        const values = task.options.map(option => option[field].trim())
+        expect(values).not.toContain('')
+        expect(new Set(values).size).toBe(values.length)
+      }
+      if (task.skill === 'filter') {
+        expect(task.options.map(item => item.id).sort()).toEqual(filters)
+        expect(task.options.find(item => item.correct)?.id).toBe(task.filter)
+      }
+    }
+  })
+
+  test('За шесть серий каждый навык охватывает все фильтры, за двенадцать нет повторов', () => {
+    const rounds = createRounds()
+    expect(rounds).toHaveLength(12)
+    expect(rounds.flat().map(task => task.id).sort()).toEqual(codes)
+    for (const round of rounds) {
+      expect(round.map(task => task.skill)).toEqual(['filter', 'channel', 'repair', 'style'])
+      expect(new Set(round.map(task => task.filter)).size).toBe(4)
+    }
+    for (const block of [rounds.slice(0, 6), rounds.slice(6)]) {
+      for (let skill = 0; skill < 4; skill++) {
+        expect(block.map(round => round[skill].filter).sort()).toEqual(filters)
+      }
+    }
+    const invalid = startPractice({rounds: [['removed']], answers: {}, mistakes: 2, elapsed: 10})
+    expect(invalid.rounds.flat().map(task => task.id).sort()).toEqual(codes)
+    expect(invalid.mistakes).toBe(0)
+  })
+
+  test('Код копируется, а при отказе браузера остаётся доступен для ручного копирования', async ({page, context}) => {
+    await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+    await page.setViewportSize({width: 320, height: 640})
+    await page.goto('/practice')
+    const copy = page.getByRole('button', {name: /Скопировать код вопроса/})
+    const first = await copy.innerText()
+    expect(codes).toContain(first)
+    await copy.click()
+    await expect(page.getByText('Скопировано', {exact: true})).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(first)
+    await page.reload()
+    await expect(copy).toHaveText(first)
+    await page.locator('.practice-nav__item').nth(1).click()
+    await expect(copy).not.toHaveText(first)
+    await expect(page.getByText('Скопировано', {exact: true})).toHaveCount(0)
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: undefined}))
+    await copy.press('Enter')
+    await expect(page.getByText('Скопируйте код вручную')).toBeVisible()
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(await copy.innerText())
+    await expect(page.locator('.practice-feedback')).toHaveCount(0)
+  })
+
+  test('Разбор, повторная попытка и смена серии сохраняют результат ровно один раз', async ({page}) => {
+    await page.goto('/practice')
+    const currentCode = page.locator('.question-id button')
+    const firstRound = []
+    for (let index = 0; index < 4; index++) {
+      const id = await currentCode.innerText()
+      firstRound.push(id)
+      const task = allTasks.find(item => item.id === id)!
+      await expect(page.locator('.practice-prompt')).toHaveText(task.prompt)
+      const wrong = task.options.find(item => !item.correct)!
+      const right = task.options.find(item => item.correct)!
+      if (index === 0) {
+        await page.getByRole('button', {name: wrong.label, exact: true}).click()
+        await expect(page.locator('.practice-feedback')).toContainText(wrong.explanation)
+        await page.reload()
+        await expect(currentCode).toHaveText(id)
+        await expect(page.locator('.practice-feedback')).toContainText(wrong.explanation)
+      }
+      await page.getByRole('button', {name: right.label, exact: true}).click()
+      await expect(page.locator('.practice-feedback')).toContainText(right.explanation)
+      if (task.skill !== 'filter') {
+        const focus = PCM_HINT_FILTERS.find(item => item.value === task.filter)!
+        await expect(page.locator('.practice-focus')).toContainText(focus.label)
+      }
+      if (index < 3) await page.getByRole('button', {name: 'Следующее задание'}).click()
+    }
+    await expect(page.locator('.practice-history-attempt')).toHaveCount(1)
+    await expect(page.locator('.practice-history-attempt')).toContainText('1 ошибка')
+    await page.reload()
+    await expect(page.locator('.practice-nav__item.is-complete')).toHaveCount(4)
+    await page.getByRole('button', {name: 'Ещё 4 ситуации'}).click()
+    expect(firstRound).not.toContain(await currentCode.innerText())
+    await expect(page.locator('.practice-nav__item.is-complete')).toHaveCount(0)
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pcm-practice-history') ?? '{}'))
+    expect(saved.days[0].attempts).toMatchObject([{mistakes: 1, total: 4}])
+  })
+})
