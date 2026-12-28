@@ -190,7 +190,33 @@ test('Premium открывает сценарий объединения', async
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(importedNetworkFile)),
   })
-  await expect(page.getByText(/Нажмите вариант слева или справа/)).toBeVisible()
+  await page.setViewportSize({width: 320, height: 568})
+  const comparison = page.locator('.import-main-merge')
+  await expect(comparison).toBeVisible()
+  expect(await comparison.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
+  const guidance = page.getByText(/Нажмите вариант слева или справа/)
+  await expect(guidance).toBeHidden()
+  await page.getByRole('button', {name: 'Как выбрать данные для объединения'}).click()
+  await expect(guidance).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', {name: 'Объединить данные'})).toBeEnabled()
+})
+
+test('На узком экране видны действия импорта и вкладки карточки', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 568})
+  await prepareMymra(page)
+  await openTransfer(page)
+  for (const name of ['Экспорт', 'Выбрать файл']) {
+    await expect(page.getByRole('button', {name, exact: true})).toBeInViewport({ratio: 1})
+  }
+  await page.locator('.transfer-modal-head .delete').click()
+  await page.locator('.node-search input').click()
+  await page.locator('.node-search-option').first().click()
+  const panel = page.locator('.node-control-panel')
+  await expect(panel.locator('.panel-tabs button')).toHaveCount(7)
+  await panel.getByRole('button', {name: 'Подсказки PCM'}).click()
+  await expect(panel.locator('.pcm-type-tags button')).toHaveCount(6)
+  await expect(page.locator('.workspace-payment')).toBeHidden()
+  expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
 })
 })

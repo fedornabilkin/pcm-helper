@@ -271,28 +271,33 @@ onBeforeUnmount(() => {
   aiQueueSocket.disconnect()
 })
 
+const tabs = [
+  {icon: 'fa-user', label: 'Контакт'},
+  {icon: 'fa-link', label: 'Связи'},
+  {icon: 'fa-file', label: 'Факты'},
+  {icon: 'fa-tag', label: 'Теги'},
+  {icon: 'fa-compass', label: 'Подсказки PCM'},
+  {icon: 'fa-wand-magic-sparkles', label: 'AI-анализ'},
+  {icon: 'fa-circle-nodes', label: 'Круги'},
+]
 </script>
 
 <template lang="pug">
   aside.panel(v-if="currentNode" :class="filterClass(currentNode)")
-    .panel-heading {{ currentNode.getName() }}
-      button.button.is-pulled-right(@click="close")
-        i.fa.fa-close
+    .panel-heading
+      span {{ currentNode.getName() }}
+      button.delete(type="button" aria-label="Закрыть карточку" title="Закрыть карточку" @click="close")
     .panel-tabs
-      a(:class="{'is-active': activeTab === 1}" @click="setActiveTab(1)")
-        i.fa.fa-user
-      a(:class="{'is-active': activeTab === 2}" @click="setActiveTab(2)")
-        i.fa.fa-link
-      a(:class="{'is-active': activeTab === 3}" @click="setActiveTab(3)")
-        i.fa.fa-file
-      a(:class="{'is-active': activeTab === 4}" @click="setActiveTab(4)")
-        i.fa.fa-tag
-      a(:class="{'is-active': activeTab === 5}" @click="setActiveTab(5)")
-        i.fa.fa-compass
-      a(:class="{'is-active': activeTab === 6}" @click="setActiveTab(6)")
-        i.fa.fa-wand-magic-sparkles
-      a(:class="{'is-active': activeTab === 7}" @click="setActiveTab(7)")
-        i.fa.fa-circle-nodes
+      button(
+        v-for="(tab, index) in tabs"
+        :key="tab.icon"
+        type="button"
+        :title="tab.label"
+        :aria-label="tab.label"
+        :aria-pressed="activeTab === index + 1"
+        @click="setActiveTab(index + 1)"
+      )
+        i.fa(:class="tab.icon" aria-hidden="true")
 
     .panel-block(v-if="activeTab === 1")
       Node(
@@ -410,6 +415,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; overflow-wrap: anywhere; }
+.panel-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.panel-tabs button { height: 2.75rem; cursor: pointer; color: var(--app-text-muted); border-bottom: 2px solid transparent; }
+.panel-tabs button:hover, .panel-tabs button[aria-pressed="true"] { border-color: var(--app-accent); color: var(--app-accent); background: var(--app-surface-muted); }
+
 .ai-type-tool {
   width: 100%;
   min-width: 0;

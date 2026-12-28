@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref} from 'vue'
 import type {Node} from '@/networker/entity/graph/node'
 import {
@@ -129,14 +130,11 @@ const change = (): void => emit('change')
 
 <template lang="pug">
   .pcm-hint(:style="hintColorStyle")
-    .notification.is-light.pcm-hint-notice
-      span.icon
-        i.fa.fa-compass
-      span Это рабочая гипотеза, а не диагноз. Обновляйте её по наблюдениям.
-
     .field
-      label.label Наблюдаемый тип
-      .tags.pcm-choice-tags
+      .is-flex.is-align-items-center
+        label.label.mb-0 Наблюдаемый тип
+        HintButton(label="Как использовать наблюдаемый тип") Это рабочая гипотеза, а не диагноз. Обновляйте её по наблюдениям.
+      .tags.pcm-choice-tags.pcm-type-tags
         button.tag.pcm-choice(
           v-for="item in PCM_HINT_FILTERS"
           :key="item.value"
@@ -213,6 +211,7 @@ const change = (): void => emit('change')
         span.icon
           i.fa.fa-comments
         strong Подготовить разговор
+        HintButton(label="Как подготовить разговор") Выберите наблюдаемый тип и цель, чтобы увидеть короткий план разговора.
       .field
         .control.select.is-fullwidth
           select(v-model="goal")
@@ -230,7 +229,6 @@ const change = (): void => emit('change')
         p.has-text-danger-dark
           strong Осторожно: 
           | {{ selectedAdvice.avoid }}
-      p.help(v-else) Выберите наблюдаемый тип — здесь появится короткий план разговора.
 </template>
 
 <style scoped>
@@ -238,14 +236,6 @@ const change = (): void => emit('change')
   width: 100%;
 }
 
-.pcm-hint-notice {
-  display: flex;
-  gap: 0.45rem;
-  align-items: flex-start;
-  margin-bottom: 0.9rem;
-  padding: 0.65rem 0.75rem;
-  font-size: 0.82rem;
-}
 
 .pcm-hint-grid {
   display: grid;
@@ -254,6 +244,10 @@ const change = (): void => emit('change')
 }
 
 .pcm-need {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  padding-block: .35rem;
   border: 1px solid var(--app-border);
   background: var(--app-surface-muted);
   color: var(--app-text);
@@ -293,8 +287,7 @@ const change = (): void => emit('change')
 
 .pcm-choice .icon {
   margin: 0;
-  min-width: 2.35rem;
-  min-height: 2.2rem;
+  min-width: 0;
   font-size: 1.5rem;
 }
 
@@ -312,7 +305,9 @@ const change = (): void => emit('change')
 
 .pcm-confidence-buttons .button.is-info {
   border-color: var(--pcm-hint-color, var(--app-accent));
-  background: var(--pcm-hint-color, var(--app-accent));
+  color: var(--app-text);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--pcm-hint-color, var(--app-accent)) 25%, var(--app-surface));
   box-shadow: 0 0.2rem 0.55rem color-mix(in srgb, var(--pcm-hint-color, var(--app-accent)) 28%, transparent);
 }
 

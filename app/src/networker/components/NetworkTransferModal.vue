@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref, watch} from "vue";
 import type {GraphService} from "@/networker/service/graphService";
 import {
@@ -530,8 +531,9 @@ const close = (): void => emit('close')
       section.modal-card-body
         .columns.transfer-columns
           .column.transfer-column
-            h3.title.is-5 Экспорт
-            p Сохранит текущую сеть, метаданные ревизии, дату и время создания.
+            .is-flex.is-align-items-center.mb-2
+              h3.title.is-5.mb-0 Экспорт
+              HintButton(label="Содержимое резервной копии") Сохранит текущую сеть, метаданные ревизии, дату и время создания.
             p.transfer-backup-status(v-if="lastNetworkBackupDate")
               span.icon.is-small
                 i.fa.fa-clock
@@ -569,11 +571,11 @@ const close = (): void => emit('close')
             )
         .notification.is-danger.is-light(v-if="errorMessage") {{ errorMessage }}
       footer.modal-card-foot.transfer-modal-actions
-        button.button.is-info(type="button" @click="exportNetworkFile")
+        button.button.is-info.icon-action(type="button" title="Экспорт" aria-label="Экспорт" @click="exportNetworkFile")
           span.icon
             i.fa.fa-file-export
           span Экспорт
-        button.button.is-warning.import-action(type="button" @click="selectImportFile")
+        button.button.is-warning.import-action.icon-action(type="button" title="Выбрать файл" aria-label="Выбрать файл" @click="selectImportFile")
           span.icon
             i.fa.fa-file-import
           span Выбрать файл
@@ -589,13 +591,11 @@ const close = (): void => emit('close')
                   span(v-if="parsedFile?.isLegacy") Старый формат ·
                   |  {{ analysis.counts.nodes }} контактов, {{ analysis.counts.links }} связей,
                   |  {{ analysis.counts.tags }} тегов
-        .import-guidance(v-if="importMode === 'merge' || parsedFile?.warnings.length || unresolvedConflictCount")
-          p.import-guidance-text(v-if="importMode === 'merge'")
+          HintButton(v-if="importMode === 'merge'" label="Как выбрать данные для объединения")
             | Нажмите вариант слева или справа, чтобы поместить его в результат.
             |  Повторное нажатие снимает выбор.
-          .import-guidance-conflicts(
-            v-if="parsedFile?.warnings.length || unresolvedConflictCount"
-          )
+        .import-guidance(v-if="parsedFile?.warnings.length || unresolvedConflictCount")
+          .import-guidance-conflicts
             span(v-if="parsedFile?.warnings.length")
               i.fa.fa-wand-magic-sparkles
               | Некоторые конфликты исправлены автоматически
@@ -770,7 +770,10 @@ const close = (): void => emit('close')
 
         .notification.is-danger.is-light(v-if="errorMessage") {{ errorMessage }}
       footer.modal-card-foot.import-preview-actions
-        button.button(type="button" @click="backToSelect") Назад
+        button.button.icon-action(type="button" title="Назад" aria-label="Назад" @click="backToSelect")
+          span.icon
+            i.fa.fa-arrow-left(aria-hidden="true")
+          span Назад
         button.button(
           type="button"
           :class="importMode === 'replace' ? 'is-danger' : 'is-info'"
@@ -921,10 +924,6 @@ const close = (): void => emit('close')
   font-size: 0.76rem;
 }
 
-.import-guidance-text {
-  margin: 0;
-  color: var(--app-text-muted);
-}
 
 .import-guidance-conflicts {
   display: flex;
@@ -953,8 +952,8 @@ const close = (): void => emit('close')
 }
 
 .import-main-merge {
-  max-height: min(56vh, 560px);
-  overflow: auto;
+  --label-column: 10rem;
+  --row-padding: .8rem;
   border: 1px solid var(--app-border);
   border-radius: 7px;
   background: var(--app-surface);
@@ -965,11 +964,9 @@ const close = (): void => emit('close')
   top: 0;
   z-index: 3;
   display: grid;
-  grid-template-columns: repeat(3, minmax(190px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.45rem;
-  min-width: 650px;
-  margin-left: 170px;
-  padding: 0.65rem 0.8rem 0.65rem 0;
+  padding: .65rem var(--row-padding) .65rem calc(var(--row-padding) + var(--label-column));
   border-bottom: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text-muted);
@@ -984,7 +981,7 @@ const close = (): void => emit('close')
 }
 
 .import-node-group {
-  min-width: 820px;
+  overflow-wrap: anywhere;
   border-bottom: 1px solid var(--app-border);
 }
 
@@ -1005,14 +1002,17 @@ const close = (): void => emit('close')
 }
 
 .import-difference-row {
-  padding: 0.55rem 0.8rem;
+  display: grid;
+  grid-template-columns: var(--label-column) minmax(0, 1fr);
+  padding: .55rem var(--row-padding);
   border-top: 1px solid var(--app-border);
 }
 
 .import-difference-name {
   display: flex;
   align-items: center;
-  width: 150px;
+  flex-wrap: wrap;
+  padding-right: .4rem;
   min-height: 1.5rem;
   margin-bottom: 0.35rem;
   font-size: 0.78rem;
@@ -1021,15 +1021,8 @@ const close = (): void => emit('close')
 
 .import-three-columns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(190px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.45rem;
-  min-width: 650px;
-  margin-left: 158px;
-}
-
-.import-difference-name + .import-three-columns {
-  margin-left: 158px;
-  margin-top: -1.85rem;
 }
 
 .import-merge-cell {
@@ -1243,7 +1236,32 @@ const close = (): void => emit('close')
   font-weight: 600;
 }
 
+@media (max-width: 940px) {
+  .import-main-merge { --label-column: 0px; --row-padding: .5rem; }
+  .import-difference-row { grid-template-columns: minmax(0, 1fr); }
+  .import-node-title { flex-wrap: wrap; gap: .25rem; padding: .5rem; }
+  .import-merge-cell { padding: .4rem; font-size: .82rem; }
+  .import-dependency-summary :is(.tag, .button) { max-width: 100%; height: auto; white-space: normal; padding-block: .35rem; }
+}
+
+@media (max-width: 520px) {
+  .import-main-head, .import-three-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .import-main-head span:nth-child(2) { display: none; }
+  .import-result-cell { grid-column: 1 / -1; grid-row: 2; flex-direction: column; }
+  .import-result-cell::before { content: 'Итог'; font-size: .7rem; color: var(--app-text-muted); }
+}
+
 @media screen and (max-width: 768px) {
+  .transfer-modal-actions .button { flex: 1; }
+  .transfer-head-actions { gap: .5rem; }
+  .transfer-current-network strong { max-width: 100%; }
+  .import-preview { min-height: 0; }
+  .import-preview-actions .button:last-child { height: auto; white-space: normal; }
+  .import-file-summary :is(.level-left, .level-item) { flex-shrink: 1; overflow-wrap: anywhere; }
+  .import-guidance-conflicts span { white-space: normal; }
+  .import-toolbar { flex-direction: column; gap: .5rem; }
+  .import-toolbar :is(.select, select) { width: 100%; }
+
   .transfer-modal-head,
   .transfer-current-network,
   .import-guidance,

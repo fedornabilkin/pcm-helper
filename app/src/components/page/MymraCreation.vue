@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from "vue";
 import {useRouter} from "vue-router";
 import SettingGraph from "@/networker/components/SettingGraph.vue";
@@ -417,7 +418,7 @@ watch(
 
 const updatePageHeight = (): void => {
   const top = pageElement.value?.getBoundingClientRect().top ?? 0
-  pageHeight.value = Math.max(560, window.innerHeight - top)
+  pageHeight.value = Math.max(480, window.innerHeight - top)
 }
 
 const applyGraphSize = (): void => {
@@ -642,8 +643,9 @@ onBeforeUnmount((): void => {
     .empty-network-state(v-if="graphService.nodes.length === 0")
       span.icon
         i.fa.fa-user-plus
-      strong Сеть пока пуста
-      span Добавьте первый контакт или импортируйте сохранённую сеть.
+      .is-flex.is-align-items-center
+        strong Сеть пока пуста
+        HintButton(label="Как начать работу с сетью") Добавьте первый контакт или импортируйте сохранённую сеть.
       button.button.is-small.is-info(type="button" @click="addNode")
         span.icon
           i.fa.fa-plus
@@ -825,13 +827,16 @@ onBeforeUnmount((): void => {
           button.card-header-icon(type="button" title="Закрыть" aria-label="Закрыть" @click="activeInfoPanel = null")
             span.delete
         .card-content
-          p.pcm-network-overview-description
-            | Сводка только по заполненным PCM-гипотезам. Она помогает выбрать бережный формат общей встречи, но не оценивает и не определяет людей.
           .pcm-network-overview
             .pcm-network-overview-heading
               span.icon
                 i.fa.fa-compass
               strong Обзор гипотез
+              HintButton(label="Как читать обзор гипотез")
+                | Сводка только по заполненным PCM-гипотезам. Она помогает выбрать бережный формат общей встречи, но не оценивает и не определяет людей.
+                template(v-if="!pcmHintStats.total")
+                  br
+                  | Откройте контакт и заполните вкладку с компасом, чтобы собрать обзор.
               span.tag.is-light {{ pcmHintStats.total }} из {{ pcmHintStats.scopeTotal }}
             .pcm-network-scope(v-if="isPremium && pcmScopeTags.length")
               span PCM-группа
@@ -844,8 +849,7 @@ onBeforeUnmount((): void => {
                   :class="{'is-selected': pcmScopeTagId === tag.id}"
                   @click="setPcmScopeTag(tag.id)"
                 ) {{ tag.name }}
-            p.help(v-if="!pcmHintStats.total") Откройте контакт и заполните вкладку с компасом, чтобы собрать обзор без предположений о незаполненных данных.
-            template(v-else)
+            template(v-if="pcmHintStats.total")
               .tags.pcm-network-types(v-if="pcmHintStats.byFilter.length")
                 span.tag(v-for="item in pcmHintStats.byFilter" :key="item.value" :style="{'--pcm-filter-color': item.color}")
                   span.icon
@@ -1291,6 +1295,7 @@ Teleport(to="body")
 }
 
 .node-control-panel {
+  z-index: 6;
   top: 0;
   right: 0;
   bottom: 0;
@@ -1319,6 +1324,9 @@ Teleport(to="body")
   gap: 0.5rem;
   pointer-events: none;
 }
+
+.node-control-panel ~ .workspace-payment,
+.info-dock:has(.info-panel) ~ .workspace-payment { display: none; }
 
 .workspace-payment {
   right: 0.5rem;
@@ -1373,26 +1381,14 @@ Teleport(to="body")
   line-height: 1.35;
 }
 
-.pcm-network-overview {
-  margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--app-border);
-}
-
 .pcm-network-overview-heading {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  margin-bottom: 0.55rem;
+  flex-wrap: wrap;
 }
 
-.pcm-network-overview-description {
-  margin: 0 0 0.75rem;
-  color: var(--app-text-muted);
-  font-size: 0.8rem;
-  line-height: 1.4;
-}
-
+.pcm-network-overview-heading:not(:last-child) { margin-bottom: .55rem; }
 .pcm-network-overview-heading .tag {
   margin-left: auto;
 }
@@ -1570,6 +1566,7 @@ Teleport(to="body")
   }
 
   .workspace-topbar {
+    gap: .5rem;
     right: auto;
     width: calc(100vw - 1rem);
     flex-direction: column;
@@ -1587,6 +1584,8 @@ Teleport(to="body")
     flex: 0 0 auto;
     padding-top: 0;
   }
+
+  .node-control-panel ~ .info-dock { display: none; }
 
   .node-control-panel {
     top: 0.35rem;
@@ -1627,6 +1626,7 @@ Teleport(to="body")
     width: auto;
   }
 
+  .empty-network-state { top: 56%; padding: .75rem; gap: .25rem; }
   .workspace-payment {
     right: 0.35rem;
     bottom: 3.5rem;
@@ -1638,8 +1638,11 @@ Teleport(to="body")
   }
 
   .info-panel {
-    width: auto;
+    width: 100%;
   }
+
+  .info-panel > .card-content { padding: 1rem; }
+  .network-scene:has(.info-panel) .empty-network-state { visibility: hidden; }
 
   .transfer-column + .transfer-column {
     border-top: 1px solid var(--app-border);

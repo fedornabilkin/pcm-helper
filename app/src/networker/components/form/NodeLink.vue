@@ -101,7 +101,7 @@ const colors = [
 </script>
 
 <template lang="pug">
-  .is-block
+  .link-editor
     .field.has-addons.link-search
       .control.is-expanded.has-icons-left
         input.input(
@@ -136,8 +136,8 @@ const colors = [
           span(@click="setDistance(dist)") {{dist.label}}
 
       hr
-    .columns.is-multiline
-      .column
+    .link-lists
+      div
         .field.is-grouped.is-grouped-multiline
           template(v-for="(link, index) in props.links")
             .control(v-if="isActiveLink(link) && matchesLinkSearch(link)")
@@ -145,7 +145,7 @@ const colors = [
                 span.tag.is-hoverable(:class="{'is-dark': index === activeLinkIndex}" :key="index" @click="setCurrentLink(link, index)") {{ link.source.getName() }} -> {{ link.target.getName() }}
                 span.tag.is-delete.is-hoverable(@click="remove(link)")
 
-      .column
+      div
         .field.is-grouped.is-grouped-multiline
           template(v-for="node in props.nodes")
             .control(v-if="isAvailableNode(node) && matchesContactSearch(node)")
@@ -155,7 +155,12 @@ const colors = [
 </template>
 
 <style scoped>
-.link-search {
+.link-editor { min-width: 0; }
+.link-lists { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+.link-lists .control { max-width: 100%; }
+.link-lists .tag { white-space: normal; height: auto; min-height: 2em; max-width: 100%; overflow-wrap: anywhere; }
+
+.link-editor, .link-search {
   width: 100%;
 }
 

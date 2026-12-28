@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {ref, watch} from "vue";
 import {Tag} from "../../entity/graph/tag";
 
@@ -35,7 +36,9 @@ const unbindTag = (tag: Tag): void => {
 
 <template lang="pug">
   .is-block
-    p.help(v-if="!tags.length") Сначала создайте теги в нижней панели управления тегами.
+    .is-flex.is-align-items-center(v-if="!tags.length")
+      span Тегов пока нет
+      HintButton(label="Как добавить теги") Сначала создайте теги в нижней панели управления тегами.
     .field.is-grouped.is-grouped-multiline(v-else)
       template(v-for="tag in tags" :key="tag.id")
         .control
