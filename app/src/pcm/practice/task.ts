@@ -30,7 +30,7 @@ export interface PracticeTask extends Scene {
   options: PracticeOption[]
 }
 
-const perceptions: Record<PcmHintFilter, string> = {
+export const perceptions: Record<PcmHintFilter, string> = {
   logic: 'мысли и факты',
   persistent: 'мнения и убеждения',
   soulful: 'чувства и отношения',

@@ -4,7 +4,7 @@ import HintButton from '@/core/components/HintButton.vue'
 import PracticeQuestionId from '@/pcm/components/PracticeQuestionId.vue'
 import {computed, nextTick, ref, shallowRef} from 'vue'
 import {useLocalStore} from '@/core/composable/store/localStore'
-import {skills, type PracticeOption} from '@/pcm/practice/task'
+import {perceptions, skills, type PracticeOption} from '@/pcm/practice/task'
 import {createRounds, roundCount, shuffle, startPractice, type PracticeProgress} from '@/pcm/practice/rounds'
 import {PCM_HINT_FILTERS} from '@/networker/entity/graph/pcmHint'
 
@@ -38,6 +38,7 @@ const activeTaskIndex = ref(Math.max(0, tasks.value.findIndex(task => !completed
 const shuffledOptions = computed(() => tasks.value.map(task => shuffle(task.options)))
 const activeOptions = computed(() => shuffledOptions.value[activeTaskIndex.value])
 const activeTask = computed(() => tasks.value[activeTaskIndex.value])
+const focus = computed(() => PCM_HINT_FILTERS.find(item => item.value === activeTask.value.filter))
 const activeAnswer = computed(() => activeTask.value.options.find(option => option.id === selectedAnswers.value[activeTask.value.id]))
 const progress = computed(() => `${completed.value.length} / ${tasks.value.length}`)
 const isFinished = computed(() => completed.value.length === tasks.value.length)
@@ -60,6 +61,12 @@ const formatDuration = (durationSeconds: number): string => {
   const minutes = Math.floor(durationSeconds / 60)
   const seconds = durationSeconds % 60
   return minutes ? `${minutes} мин ${String(seconds).padStart(2, '0')} с` : `${seconds} с`
+}
+const plurals = new Intl.PluralRules('ru')
+const formatMistakes = (count: number): string => {
+  if (!count) return 'без ошибок'
+  const form = plurals.select(count)
+  return count + ' ' + (form === 'one' ? 'ошибка' : form === 'few' ? 'ошибки' : 'ошибок')
 }
 const formatDate = (date: string): string => new Intl.DateTimeFormat('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(`${date}T12:00:00`))
 const formatTime = (date: string): string => new Intl.DateTimeFormat('ru-RU', {hour: '2-digit', minute: '2-digit'}).format(new Date(date))
@@ -216,6 +223,9 @@ const filterOptionMeta = (option: PracticeOption) => {
             div
               strong {{ activeAnswer.correct ? 'Подходит' : 'Попробуйте ещё' }}
               p {{ activeAnswer.explanation }}
+              p.practice-focus(v-if="activeAnswer.correct && activeTask.skill !== 'filter' && focus")
+                i.fa.mr-1(:class="focus.icon" :style="{color: focus.color}" aria-hidden="true")
+                | Фильтр упражнения — {{ focus.label }} · {{ perceptions[focus.value] }}
         footer.practice-card__footer
           p(v-if="isFinished") Серия пройдена.
           HintButton(v-else label="Как пройти задание") Выберите ответ и прочитайте разбор. Можно попробовать ещё раз. «Другая серия» пропускает оставшиеся задания без записи в статистику.
@@ -238,18 +248,18 @@ const filterOptionMeta = (option: PracticeOption) => {
               i.fa.fa-trophy
             div
               strong Лучший результат
-              span {{ bestAttempt.mistakes ? `${bestAttempt.mistakes} ошибок` : 'без ошибок' }} · {{ formatDuration(bestAttempt.durationSeconds) }}
+              span {{ formatMistakes(bestAttempt.mistakes) }} · {{ formatDuration(bestAttempt.durationSeconds) }}
         p.practice-stats__empty(v-if="!historyDays.length") Первое завершённое прохождение появится здесь.
         .practice-history(v-else)
           article.practice-history-day(v-for="day in historyDays" :key="day.date")
             header.practice-history-day__header
               strong {{ isToday(day.date) ? 'Сегодня' : formatDate(day.date) }}
-              span {{ day.attempts.length }} раз
+              span {{ day.attempts.length }} {{ plurals.select(day.attempts.length) === 'few' ? 'раза' : 'раз' }}
             .practice-history-attempts
               div.practice-history-attempt(v-for="attempt in day.attempts" :key="attempt.completedAt")
                 span.practice-history-attempt__time {{ formatTime(attempt.completedAt) }}
                 span {{ formatDuration(attempt.durationSeconds) }}
-                span(:class="{'is-clean': !attempt.mistakes}") {{ attempt.mistakes ? `${attempt.mistakes} ошибок` : 'без ошибок' }}
+                span(:class="{'is-clean': !attempt.mistakes}") {{ formatMistakes(attempt.mistakes) }}
 </template>
 
 <style scoped>
@@ -289,6 +299,7 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-feedback.is-wrong { background: color-mix(in srgb, #e87932 12%, var(--app-surface)); color: color-mix(in srgb, #e87932 46%, var(--app-text)); }
 .practice-feedback strong { font-size: 0.86rem; }
 .practice-feedback p { margin: 0.15rem 0 0; color: var(--app-text-muted); font-size: 0.84rem; line-height: 1.4; }
+.practice-feedback .practice-focus { margin-top: .5rem; font-weight: 600; }
 .practice-card__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; border-top: 1px solid var(--app-border); background: var(--app-surface-muted); }
 .practice-card__footer p { margin: 0; color: var(--app-text-muted); font-size: 0.78rem; }
 .practice-stats { padding: 0.8rem; }

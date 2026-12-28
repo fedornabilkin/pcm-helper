@@ -56,15 +56,22 @@ function restoreRounds(saved: unknown): PracticeTask[][] | undefined {
   return rounds
 }
 
-export function startPractice(saved: PracticeProgress | null) {
-  const restored = restoreRounds(saved?.rounds)
+export function startPractice(value: unknown) {
+  const saved = value && typeof value === 'object' ? value : {}
+  const restored = restoreRounds('rounds' in saved ? saved.rounds : null)
   const answers: Record<string, string> = {}
-  if (restored) {
+  if (restored && 'answers' in saved && saved.answers && typeof saved.answers === 'object') {
+    const savedAnswers = new Map(Object.entries(saved.answers))
     for (const task of restored[0]) {
-      const answer = saved?.answers?.[task.id]
-      if (answer && task.options.some(option => option.id === answer)) answers[task.id] = answer
+      const answer: unknown = savedAnswers.get(task.id)
+      if (typeof answer === 'string' && task.options.some(option => option.id === answer)) answers[task.id] = answer
     }
   }
   const count = (value: unknown) => restored && typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
-  return {rounds: restored ?? createRounds(), answers, mistakes: count(saved?.mistakes), elapsed: count(saved?.elapsed)}
+  return {
+    rounds: restored ?? createRounds(),
+    answers,
+    mistakes: 'mistakes' in saved ? count(saved.mistakes) : 0,
+    elapsed: 'elapsed' in saved ? count(saved.elapsed) : 0,
+  }
 }
