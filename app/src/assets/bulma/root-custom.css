@@ -151,3 +151,66 @@ body,
 .theme-dark .message-body {
     border-color: var(--app-border);
 }
+
+.app-shell {
+    --app-accent: #5946bb;
+    --app-background: #f6f7fc;
+    --app-text: #24253f;
+    --app-border: #e4e6f0;
+    --app-shadow: 0 5px 20px rgb(46 45 95 / 5%);
+    --module-radius: 1.25rem;
+    --module-gap: 1.25rem;
+    --heading-font: inherit;
+    --accent-soft: color-mix(in srgb, var(--app-accent) 10%, var(--app-surface));
+    background: var(--app-background);
+    color: var(--app-text);
+}
+
+[data-design="paper"] {
+    --app-accent: #94512f;
+    --app-background: #fbf7ef;
+    --app-border: #e8dfd1;
+    --app-text: #392f26;
+    --heading-font: Georgia, serif;
+    --module-radius: .55rem;
+    --module-gap: 1.5rem;
+    --app-shadow: 0 3px 0 rgb(88 61 24 / 6%);
+}
+
+[data-design="line"] {
+    --app-accent: #235a97;
+    --app-background: #fff;
+    --app-text: #192f48;
+    --app-border: #cdd8e5;
+    --module-radius: .375rem;
+    --module-gap: .85rem;
+    --app-shadow: none;
+}
+
+.theme-dark .app-shell {
+    --app-background: inherit;
+    --app-text: inherit;
+    --app-border: inherit;
+    --app-accent: #bbb1ff;
+}
+.theme-dark [data-design="paper"] { --app-accent: #ffbf97; }
+.theme-dark [data-design="line"] { --app-accent: #94caff; }
+
+.has-services .container { width: 92%; }
+.has-services .app-main .container .container { width: 100%; }
+.app-shell .footer .container { width: 100%; }
+.has-services .app-main :is(.card, .box, .panel) {
+    border: 1px solid var(--app-border);
+    border-radius: var(--module-radius);
+    box-shadow: var(--app-shadow);
+}
+.has-services .title { color: var(--app-text); font-family: var(--heading-font); }
+.has-services .app-main { padding-bottom: var(--module-gap); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .app-shell :is(.service-shortcut, .designs button, .app-navigation a, .pcm-learning-nav a) {
+        transition: background-color .18s, color .18s, transform .18s;
+    }
+    .app-shell :is(.service-shortcut, .pcm-learning-nav a):hover { transform: translateY(-2px); }
+    .app-shell .designs button:active { transform: scale(.96); }
+}
