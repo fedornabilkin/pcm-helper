@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
-import {allTasks, completedIds, createRounds, startPractice} from '../../src/pcm/practice/rounds'
+import {allTasks, createRounds, pcmCourse} from '../../src/pcm/practice/rounds'
+import {completedIds, startPractice} from '../../src/pcm/practice/day'
 import {PCM_HINT_FILTERS} from '../../src/networker/entity/graph/pcmHint'
 
 const filters = PCM_HINT_FILTERS.map(item => item.value).sort()
@@ -40,7 +41,7 @@ test.describe('@heavy Практикум', () => {
         expect(block.map(round => round[skill].filter).sort()).toEqual(filters)
       }
     }
-    const invalid = startPractice({rounds: [['removed']], answers: {}, mistakes: 2, elapsed: 10})
+    const invalid = startPractice(pcmCourse, {rounds: [['removed']], answers: {}, mistakes: 2, elapsed: 10})
     expect(invalid.rounds.flat().map(task => task.id).sort()).toEqual(codes)
     expect(invalid.stats[0].mistakes).toBe(0)
   })
@@ -57,13 +58,13 @@ test.describe('@heavy Практикум', () => {
         },
         mistakes: 1, elapsed: 500,
       }
-      const migrated = startPractice(saved, '2026-03-15')
+      const migrated = startPractice(pcmCourse, saved, '2026-03-15')
       expect(migrated.answers).toEqual(saved.answers)
-      expect([...completedIds(migrated.answers)]).toEqual([first.id])
+      expect([...completedIds(allTasks, migrated.answers)]).toEqual([first.id])
       expect(migrated.stats[0]).toEqual({mistakes: 1, elapsed: 500})
       expect(migrated.rounds.flat().map(task => task.id).sort()).toEqual(codes)
       for (const round of migrated.rounds) expect(new Set(round.map(task => task.filter)).size).toBe(4)
-      expect(startPractice({...saved, date: '2026-03-15'}, '2026-03-16').answers).toEqual({})
+      expect(startPractice(pcmCourse, {...saved, date: '2026-03-15'}, '2026-03-16').answers).toEqual({})
     }
   })
 

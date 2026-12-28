@@ -20,6 +20,7 @@ interface Scene {
 export interface PracticeOption {
   id: string
   label: string
+  icon?: string
   correct: boolean
   explanation: string
 }
