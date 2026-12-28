@@ -12,6 +12,8 @@ const Stress = () => import('@/components/page/Stress.vue')
 const Needs = () => import('@/components/page/Needs.vue')
 const Practice = () => import('@/components/page/Practice.vue')
 const Dictionary = () => import('@/components/page/Dictionary.vue')
+const Conflicts = () => import('@/components/page/Conflicts.vue')
+const ConflictStrategy = () => import('@/components/page/ConflictStrategy.vue')
 
 const routes = [
     // {
@@ -106,6 +108,25 @@ const routes = [
             hidePageTitle: true,
         },
         component: Conversation,
+    },
+    {
+        path: '/conflicts',
+        name: 'conflicts',
+        meta: {
+            title: 'Стратегии разрешения конфликтов',
+            hidePageTitle: true,
+        },
+        component: Conflicts,
+    },
+    {
+        path: '/conflicts/:slug',
+        name: 'conflictStrategy',
+        meta: {
+            title: 'Стратегия разрешения конфликта',
+            hidePageTitle: true,
+        },
+        props: true,
+        component: ConflictStrategy,
     },
     {
         path: '/payment',
