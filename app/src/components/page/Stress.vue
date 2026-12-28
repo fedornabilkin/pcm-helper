@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ServiceHeading from '@/components/template/ServiceHeading.vue'
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref} from 'vue'
 import {
   PCM_HINT_FILTERS,
@@ -104,12 +106,11 @@ const setFilter = (value: PcmHintFilter): void => {
 </script>
 
 <template lang="pug">
-  .container.stress-page.mb-5
-    section.stress-hero
-      .stress-hero__copy
-        h1.title.is-3 Стресс-радар
-        p.subtitle.is-6 Отмечайте наблюдаемое в разговоре и выбирайте бережный следующий шаг — без ярлыков и диагнозов.
-      span.tag.is-light Наблюдение, не оценка
+  .container.stress-page
+    ServiceHeading(title="Стресс-радар")
+      | Отмечайте наблюдаемое в разговоре и выбирайте бережный следующий шаг — без ярлыков и диагнозов.
+      br
+      | Радар описывает ситуацию, а не человека. Вы можете остановить разговор в любой момент.
 
     .stress-layout
       section.stress-controls
@@ -118,6 +119,7 @@ const setFilter = (value: PcmHintFilter): void => {
             span.icon
               i.fa.fa-eye
             h2.title.is-6 Что замечаете?
+            HintButton(label="Описание текущей стадии") {{ currentStage.description }}
           .stress-stage-options
             button.stress-stage(
               v-for="item in stageOptions"
@@ -129,7 +131,6 @@ const setFilter = (value: PcmHintFilter): void => {
               span.icon
                 i.fa(:class="item.icon")
               span {{ item.label }}
-          p.help {{ currentStage.description }}
           .stress-observations
             button.stress-observation(
               v-for="item in observations[stage]"
@@ -147,7 +148,9 @@ const setFilter = (value: PcmHintFilter): void => {
             span.icon
               i.fa.fa-compass
             h2.title.is-6 Гипотеза о типе
-            span.tag.is-light необязательно
+            HintButton(label="Как работает гипотеза о типе")
+              template(v-if="!activeFilter") Выбор необязателен. Без гипотезы радар предложит нейтральный способ восстановить контакт.
+              template(v-else) Подсказка использует выбранный фильтр как рабочую гипотезу.
           .tags.stress-type-tags
             button.tag.stress-type(
               v-for="item in PCM_HINT_FILTERS"
@@ -161,8 +164,6 @@ const setFilter = (value: PcmHintFilter): void => {
             )
               span.icon
                 i.fa(:class="item.icon")
-          p.help(v-if="!activeFilter") Если гипотезы нет, радар предложит нейтральный способ восстановить контакт.
-          p.help(v-else) Подсказка использует выбранный фильтр как рабочую гипотезу.
 
         article.stress-step.stress-emergency-control
           .stress-step__heading
@@ -188,10 +189,6 @@ const setFilter = (value: PcmHintFilter): void => {
           span.icon.stress-result__icon
             i.fa(:class="isEmergency ? 'fa-life-ring' : activeFilter?.icon ?? 'fa-handshake'")
         .stress-result__content
-          .notification.is-light.stress-disclaimer
-            span.icon
-              i.fa.fa-heart
-            span Радар описывает ситуацию, а не человека. Вы можете остановить разговор в любой момент.
           template(v-if="isEmergency")
             .stress-result-card.is-emergency
               h3 Действуйте коротко и конкретно
@@ -246,12 +243,8 @@ const setFilter = (value: PcmHintFilter): void => {
 </template>
 
 <style scoped>
-.stress-page { max-width: 1120px; }
-.stress-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.stress-hero .title { margin-bottom: 0.35rem; }
-.stress-hero .subtitle { max-width: 44rem; color: var(--app-text-muted); }
-.stress-layout { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
-.stress-controls { display: grid; gap: 0.75rem; }
+.stress-layout { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr); gap: var(--page-gap); align-items: start; }
+.stress-controls { display: grid; gap: var(--page-gap); }
 .stress-step, .stress-result { border: 1px solid var(--app-border); border-radius: 0.7rem; background: var(--app-surface); box-shadow: var(--app-shadow); }
 .stress-step { padding: 1rem; }
 .stress-step__heading, .stress-result-card__heading { display: flex; align-items: center; gap: 0.45rem; }
@@ -279,11 +272,9 @@ const setFilter = (value: PcmHintFilter): void => {
 .stress-result__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.1rem; background: color-mix(in srgb, var(--type-color, var(--app-accent)) 10%, var(--app-surface)); }
 .stress-result__header .heading { margin-bottom: 0.2rem; color: var(--app-text-muted); }
 .stress-result__header .title { margin: 0; }
-.stress-result__icon { color: var(--type-color, var(--app-accent)); font-size: 2rem; }
-.stress-result__content { padding: 1.1rem; }
-.stress-disclaimer { display: flex; gap: 0.5rem; align-items: flex-start; margin-bottom: 0.85rem; padding: 0.7rem; border: 1px solid var(--app-border); background: var(--app-surface-muted); color: var(--app-text-muted); font-size: 0.84rem; }
-.stress-disclaimer .icon { color: var(--app-accent); }
-.stress-result-card { margin-top: 0.7rem; padding: 0.8rem; border: 1px solid var(--app-border); border-radius: 0.55rem; background: var(--app-surface-muted); }
+.stress-result__icon { width: 2.5rem; height: 2.5rem; color: var(--type-color, var(--app-accent)); font-size: 2rem; }
+.stress-result__content { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: 1rem; }
+.stress-result-card { padding: 0.8rem; border: 1px solid var(--app-border); border-radius: 0.55rem; background: var(--app-surface-muted); }
 .stress-result-card__heading { margin-bottom: 0.45rem; }
 .stress-result-card__heading h3 { margin: 0; font-size: 0.88rem; }
 .stress-result-card__heading .icon { color: var(--type-color, var(--app-accent)); }
@@ -292,23 +283,19 @@ const setFilter = (value: PcmHintFilter): void => {
 .stress-result-card ol { margin: 0.35rem 0 0 1.15rem; }
 .stress-result-card blockquote { margin: 0; padding: 0.7rem 0.8rem; border-left: 3px solid var(--type-color, var(--app-accent)); border-radius: 0 0.4rem 0.4rem 0; background: var(--app-surface); color: var(--app-text); font-weight: 600; line-height: 1.45; }
 .stress-result-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
-.stress-result-pair .stress-result-card { height: calc(100% - 0.7rem); }
 .stress-result-card.is-caution { background: color-mix(in srgb, #f6b73c 14%, var(--app-surface)); }
 .stress-result-card.is-caution .stress-result-card__heading .icon, .stress-result-card.is-caution h3 { color: #a96600; }
 .stress-result-card.is-emergency { border-color: #ef4444; background: color-mix(in srgb, #ef4444 9%, var(--app-surface)); }
 .stress-result-card.is-emergency .help { margin: 0.7rem 0 0; }
-.stress-observation-advice { margin-top: 0.9rem; }
 .stress-observation-advice__heading { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; }
 .stress-observation-advice__heading .icon { color: var(--type-color, var(--app-accent)); }
 .stress-observation-advice__heading h3 { margin: 0; font-size: 0.88rem; }
 .stress-observation-advice__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
-.stress-observation-advice__grid .stress-result-card { height: calc(100% - 0.7rem); }
 .stress-observation-advice__grid .stress-result-card h4 { margin: 0 0 0.35rem; color: var(--app-text); font-size: 0.82rem; }
 .stress-observation-advice__grid .stress-result-card blockquote { margin-top: 0.65rem; font-size: 0.84rem; }
 .stress-observation-summary { margin: 0.85rem 0 0; color: var(--app-text-muted); font-size: 0.8rem; }
 
 @media screen and (max-width: 768px) {
-  .stress-hero { flex-direction: column; gap: 0.5rem; }
   .stress-layout, .stress-result-pair, .stress-observation-advice__grid { grid-template-columns: 1fr; }
 }
 

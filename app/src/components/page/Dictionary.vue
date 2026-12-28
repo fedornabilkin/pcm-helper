@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ServiceHeading from '@/components/template/ServiceHeading.vue'
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {useLocalStore} from '@/core/composable/store/localStore'
@@ -174,12 +176,11 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
 </script>
 
 <template lang="pug">
-  .container.dictionary-page.mb-5
-    section.dictionary-hero
-      div
-        h1.title.is-3 Словарь и конструктор фраз
-        p.subtitle.is-6 Подбирайте слова и редактируйте заготовки. Это рабочие подсказки, а не диагнозы людей.
-      span.tag.is-light Локальные данные
+  .container.dictionary-page
+    ServiceHeading(title="Словарь и конструктор фраз")
+      | Подбирайте слова и редактируйте заготовки. Это рабочие подсказки, а не диагнозы людей.
+      br
+      | Фразы сохраняются только в этом браузере.
 
     section.dictionary-filter-picker
       button.dictionary-filter(
@@ -188,7 +189,7 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
         type="button"
         :class="{'is-active': selectedFilter === item.value}"
         :style="{'--filter-color': item.color}"
-        :title="item.label"
+        :title="item.label" :aria-label="item.label" :aria-pressed="selectedFilter === item.value"
         @click="selectFilter(item.value)"
       )
         span.icon
@@ -206,7 +207,7 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
         .dictionary-search
           span.icon
             i.fa.fa-magnifying-glass
-          input.input(v-model="search" type="search" placeholder="Найти слово")
+          input.input(aria-label="Найти слово" v-model="search" type="search" placeholder="Найти слово")
         .tags.dictionary-kind-tags
           button.tag(
             type="button"
@@ -244,11 +245,13 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
             span.icon
               i.fa.fa-quote-left
             span {{ phrase }}
-        label.dictionary-edit-label(for="dictionary-phrase") Своя формулировка
+        .is-flex.is-align-items-center
+          label.dictionary-edit-label.mb-0(for="dictionary-phrase") Своя формулировка
+          HintButton(label="Как сохранить фразу") Выберите заготовку, отредактируйте её и сохраните. Фраза останется только в этом браузере.
         textarea#dictionary-phrase.textarea(v-model="editablePhrase" rows="4")
         .dictionary-builder__footer
-          p {{ isDuplicatePhrase ? 'Такая формулировка уже сохранена.' : 'Фраза сохранится только в этом браузере.' }}
-          button.button.is-primary(type="button" @click="savePhrase" :disabled="!editablePhrase.trim() || isDuplicatePhrase")
+          p(v-if="isDuplicatePhrase" role="status") Такая формулировка уже сохранена.
+          button.button.is-primary.icon-action.ml-auto(type="button" aria-label="Сохранить фразу" title="Сохранить фразу" @click="savePhrase" :disabled="!editablePhrase.trim() || isDuplicatePhrase")
             span.icon
               i.fa.fa-bookmark
             span Сохранить
@@ -259,8 +262,7 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
           p.heading Мои фразы
           h2.title.is-5 {{ savedPhrases.length ? 'Сохранённые формулировки' : 'Пока пусто' }}
         span.tag.is-light {{ savedPhrases.length }}
-      p.dictionary-empty(v-if="!savedPhrases.length") Выберите заготовку, отредактируйте её под свой контекст и сохраните.
-      .dictionary-saved__list(v-else)
+      .dictionary-saved__list(v-if="savedPhrases.length")
         article.dictionary-saved__item(v-for="phrase in savedPhrases" :key="phrase.id")
           p {{ phrase.text }}
           footer
@@ -271,28 +273,24 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
 </template>
 
 <style scoped>
-.dictionary-page { max-width: 1120px; }
-.dictionary-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.dictionary-hero .title { margin-bottom: 0.35rem; }
-.dictionary-hero .subtitle { max-width: 44rem; color: var(--app-text-muted); }
-.dictionary-filter-picker { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+.dictionary-filter-picker { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: var(--page-gap); }
 .dictionary-filter { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.45rem; padding: 0.4rem 0.6rem; border: 1px solid color-mix(in srgb, var(--filter-color) 42%, var(--app-border)); border-radius: 0.5rem; background: var(--app-surface); color: var(--filter-color); cursor: pointer; font-size: 0.82rem; }
 .dictionary-filter .icon { font-size: 1.1rem; }
 .dictionary-filter.is-active { background: color-mix(in srgb, var(--filter-color) 16%, var(--app-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--filter-color) 40%, transparent), 0 0.2rem 0.55rem color-mix(in srgb, var(--filter-color) 20%, transparent); font-weight: 700; transform: translateY(-1px); }
-.dictionary-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
+.dictionary-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--page-gap); align-items: start; }
 .dictionary-lexicon, .dictionary-builder, .dictionary-saved { padding: 1rem; border: 1px solid var(--app-border); border-radius: 0.7rem; background: var(--app-surface); box-shadow: var(--app-shadow); }
 .dictionary-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; margin-bottom: 0.85rem; }
 .dictionary-section-heading .heading { margin-bottom: 0.15rem; color: var(--app-text-muted); }
 .dictionary-section-heading .title { margin: 0; }
 .dictionary-type-icon, .dictionary-builder__icon { display: inline-grid; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--filter-color, var(--app-accent)) 13%, var(--app-surface-muted)); color: var(--filter-color, var(--app-accent)); font-size: 1.35rem; }
 .dictionary-search { position: relative; margin-bottom: 0.7rem; }
-.dictionary-search .icon { position: absolute; top: 50%; left: 0.7rem; color: var(--app-text-muted); transform: translateY(-50%); }
+.dictionary-search .icon { position: absolute; z-index: 1; pointer-events: none; top: 50%; left: 0.7rem; color: var(--app-text-muted); transform: translateY(-50%); }
 .dictionary-search .input { padding-left: 2.25rem; }
 .dictionary-kind-tags { margin-bottom: 0.75rem; }
 .dictionary-kind-tags .tag, .dictionary-field .tag { min-height: 2rem; border: 1px solid var(--app-border); background: var(--app-surface-muted); color: var(--app-text); cursor: pointer; }
 .dictionary-kind-tags .tag.is-selected, .dictionary-field .tag.is-selected { border-color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 34%, transparent); font-weight: 700; }
 .dictionary-terms { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.dictionary-term { display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0.25rem 0.55rem; border: 1px solid var(--app-border); border-radius: 999px; background: var(--app-surface-muted); color: var(--app-text); font-size: 0.8rem; }
+.dictionary-term { max-width: 100%; overflow-wrap: anywhere; display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0.25rem 0.55rem; border: 1px solid var(--app-border); border-radius: 999px; background: var(--app-surface-muted); color: var(--app-text); font-size: 0.8rem; }
 .dictionary-term.is-keyword { border-color: color-mix(in srgb, var(--app-accent) 45%, var(--app-border)); color: var(--app-accent); font-weight: 700; }
 .dictionary-term.is-verb { background: color-mix(in srgb, #479df8 10%, var(--app-surface)); }
 .dictionary-term.is-noun { background: color-mix(in srgb, #9d3cf1 9%, var(--app-surface)); }
@@ -306,20 +304,18 @@ watch(() => route.query, applyNavigatorQuery, {immediate: true})
 .dictionary-template.is-selected { border-color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 11%, var(--app-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 35%, transparent); }
 .dictionary-builder__footer { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; margin-top: 0.7rem; }
 .dictionary-builder__footer p { margin: 0; color: var(--app-text-muted); font-size: 0.75rem; }
-.dictionary-saved { margin-top: 1rem; }
+.dictionary-saved { margin-top: var(--page-gap); }
+.dictionary-section-heading:last-child { margin-bottom: 0; }
 .dictionary-saved__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
 .dictionary-saved__item { padding: 0.7rem; border: 1px solid var(--app-border); border-radius: 0.55rem; background: var(--app-surface-muted); }
-.dictionary-saved__item p { margin: 0; color: var(--app-text); font-size: 0.84rem; line-height: 1.4; }
+.dictionary-saved__item p { overflow-wrap: anywhere; margin: 0; color: var(--app-text); font-size: 0.84rem; line-height: 1.4; }
 .dictionary-saved__item footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; color: var(--app-text-muted); font-size: 0.73rem; }
 
 @media screen and (max-width: 768px) {
-  .dictionary-hero, .dictionary-builder__footer { align-items: flex-start; flex-direction: column; }
-  .dictionary-layout { grid-template-columns: 1fr; }
+  .dictionary-layout { grid-template-columns: minmax(0, 1fr); gap: var(--page-gap); }
   .dictionary-saved__list { grid-template-columns: 1fr; }
-}
-
-@media screen and (max-width: 520px) {
-  .dictionary-filter { flex: 1 1 calc(50% - 0.45rem); justify-content: center; }
+  .dictionary-filter { flex: 1; justify-content: center; padding-inline: 0; }
+  .dictionary-filter span:not(.icon) { display: none; }
   .dictionary-filter-picker { gap: 0.35rem; }
 }
 </style>

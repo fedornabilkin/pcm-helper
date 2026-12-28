@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ServiceHeading from '@/components/template/ServiceHeading.vue'
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref} from 'vue'
 import {useLocalStore} from '@/core/composable/store/localStore'
 import {filterTaskBank} from '@/pcm/practice/filterTaskBank'
@@ -303,19 +305,20 @@ const filterOptionMeta = (option: PracticeOption) => {
 </script>
 
 <template lang="pug">
-  .container.practice-page.mb-5
-    section.practice-hero
-      .practice-hero__copy
-        h1.title.is-3 Практикум PCM
-        p.subtitle.is-6 Короткие ситуации, чтобы потренировать наблюдение, канал, восстановление контакта и формат взаимодействия.
-      span.tag.is-light Локальный прогресс · {{ progress }}
+  .container.practice-page
+    ServiceHeading(title="Практикум PCM")
+      | Короткие ситуации, чтобы потренировать наблюдение, канал, восстановление контакта и формат взаимодействия.
+      br
+      | Прогресс сохраняется в этом браузере.
+      template(#status)
+        span.tag.is-light.ml-auto(:aria-label="'Прогресс: ' + progress") {{ progress }}
 
     .practice-layout
       aside.practice-nav
         p.practice-nav__title Задания
         button.practice-nav__item(
           v-for="(task, index) in tasks"
-          :key="task.id"
+          :key="task.id" :aria-label="task.skill" :title="task.skill" :aria-pressed="activeTaskIndex === index"
           type="button"
           :class="{'is-active': activeTaskIndex === index, 'is-complete': completed.includes(task.id)}"
           @click="setActiveTask(index)"
@@ -323,7 +326,7 @@ const filterOptionMeta = (option: PracticeOption) => {
           span.icon
             i.fa(:class="completed.includes(task.id) ? 'fa-circle-check' : task.icon")
           span {{ task.skill }}
-        button.button.is-small.is-light.practice-reset(v-if="completed.length" type="button" @click="resetPractice")
+        button.button.is-small.is-light.practice-reset.icon-action(title="Сбросить" aria-label="Сбросить" v-if="completed.length" type="button" @click="resetPractice")
           span.icon
             i.fa.fa-rotate-left
           span Сбросить
@@ -336,7 +339,9 @@ const filterOptionMeta = (option: PracticeOption) => {
             span {{ activeTask.skill }}
           span.tag.is-light {{ activeTaskIndex + 1 }} / {{ tasks.length }}
         .practice-card__content
-          h2.title.is-4 {{ activeTask.title }}
+          .is-flex.is-align-items-center.is-gap-1.mb-3
+            h2.title.is-4.mb-0 {{ activeTask.title }}
+            HintButton(label="Подсказка к заданию") {{ activeTask.principle }}
           blockquote.practice-prompt {{ activeTask.prompt }}
           p.practice-situation {{ activeTask.situation }}
           .practice-options
@@ -359,18 +364,14 @@ const filterOptionMeta = (option: PracticeOption) => {
             div
               strong {{ activeAnswer.correct ? 'Подходит' : 'Попробуйте ещё' }}
               p {{ activeAnswer.explanation }}
-          .practice-principle
-            span.icon
-              i.fa.fa-book-open
-            p {{ activeTask.principle }}
         footer.practice-card__footer
           p(v-if="isFinished") Все задания пройдены. Можно вернуться к любому и закрепить навык.
-          p(v-else) Выберите вариант, затем переходите к следующему заданию.
+          HintButton(v-else label="Как пройти задание") Выберите вариант, затем переходите к следующему заданию.
           button.button.is-success(type="button" v-if="isFinished" @click="resetPractice")
             span.icon
               i.fa.fa-rotate-left
             span Пройти заново
-          button.button.is-info(type="button" v-else @click="nextTask")
+          button.button.is-info.icon-action(type="button" v-else @click="nextTask" :aria-label="activeTaskIndex === tasks.length - 1 ? 'К началу' : 'Следующее'" :title="activeTaskIndex === tasks.length - 1 ? 'К началу' : 'Следующее'")
             span {{ activeTaskIndex === tasks.length - 1 ? 'К началу' : 'Следующее' }}
             span.icon
               i.fa.fa-arrow-right
@@ -400,10 +401,6 @@ const filterOptionMeta = (option: PracticeOption) => {
 </template>
 
 <style scoped>
-.practice-page { max-width: 1200px; }
-.practice-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.practice-hero .title { margin-bottom: 0.35rem; }
-.practice-hero .subtitle { max-width: 42rem; color: var(--app-text-muted); }
 .practice-layout { display: grid; grid-template-columns: 170px minmax(0, 1fr) 245px; gap: 1rem; align-items: start; }
 .practice-nav, .practice-card, .practice-stats { border: 1px solid var(--app-border); border-radius: 0.7rem; background: var(--app-surface); box-shadow: var(--app-shadow); }
 .practice-nav { display: grid; gap: 0.35rem; padding: 0.65rem; }
@@ -439,9 +436,6 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-feedback.is-wrong { background: color-mix(in srgb, #e87932 12%, var(--app-surface)); color: #a65617; }
 .practice-feedback strong { font-size: 0.86rem; }
 .practice-feedback p { margin: 0.15rem 0 0; color: var(--app-text-muted); font-size: 0.84rem; line-height: 1.4; }
-.practice-principle { display: flex; align-items: flex-start; gap: 0.45rem; margin-top: 0.75rem; color: var(--app-text-muted); font-size: 0.8rem; line-height: 1.4; }
-.practice-principle .icon { color: var(--app-accent); }
-.practice-principle p { margin: 0; }
 .practice-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; border-top: 1px solid var(--app-border); background: var(--app-surface-muted); }
 .practice-card__footer p { margin: 0; color: var(--app-text-muted); font-size: 0.78rem; }
 .practice-stats { padding: 0.8rem; }
@@ -464,7 +458,6 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-history-attempt .is-clean { color: #1f9d61; font-weight: 700; }
 
 @media screen and (max-width: 1120px) {
-  .practice-page { max-width: 1040px; }
   .practice-layout { grid-template-columns: 170px minmax(0, 1fr); }
   .practice-stats { grid-column: 2; }
   .practice-stats__header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
@@ -472,18 +465,20 @@ const filterOptionMeta = (option: PracticeOption) => {
 }
 
 @media screen and (max-width: 768px) {
-  .practice-hero { flex-direction: column; gap: 0.5rem; }
-  .practice-layout { grid-template-columns: 1fr; }
+  .practice-layout { grid-template-columns: minmax(0, 1fr); gap: var(--page-gap); }
   .practice-stats { grid-column: auto; }
-  .practice-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .practice-nav__title, .practice-reset { grid-column: 1 / -1; }
+  .practice-nav { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .practice-nav .practice-reset { min-width: 0; }
+  .practice-nav__title { display: none; }
+  .practice-reset { margin: 0; }
   .practice-nav__item { justify-content: center; padding: 0.35rem; }
   .practice-nav__item span:not(.icon) { display: none; }
   .practice-history { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media screen and (max-width: 460px) {
-  .practice-card__footer { align-items: flex-start; flex-direction: column; }
+  .practice-card__footer { gap: .5rem; padding: .65rem .85rem; }
+  .practice-card__content { padding: .85rem; }
   .practice-options { grid-template-columns: 1fr; }
   .practice-stats__header { display: grid; grid-template-columns: 1fr; align-items: flex-start; }
   .practice-history { grid-template-columns: 1fr; }

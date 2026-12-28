@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ServiceHeading from '@/components/template/ServiceHeading.vue'
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref, watch} from 'vue'
 import {useLocalStore} from '@/core/composable/store/localStore'
 import {
@@ -209,29 +211,21 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
 </script>
 
 <template lang="pug">
-  .container.needs-page.mb-5
-    section.needs-hero
-      .needs-hero__copy
-        h1.title.is-3 Потребности и ресурс
-        p.subtitle.is-6 Небольшой личный чек-ин: отметьте то, чему сейчас хочется дать больше внимания.
-      span.tag.is-light Локально · для себя
+  .container.needs-page
+    ServiceHeading(title="Потребности и ресурс")
+      | Небольшой личный чек-ин: отметьте то, чему сейчас хочется дать больше внимания. Выбирайте только то, что откликается сегодня. Одной потребности уже достаточно для небольшого шага.
+      br
+      | Это не тест и не оценка. Записи хранятся в этом браузере.
 
     .needs-layout
       section.needs-main
-        article.needs-intro
-          span.icon
-            i.fa.fa-seedling
-          div
-            strong Это не тест и не оценка
-            p Выбирайте только то, что откликается сегодня. Одной потребности уже достаточно для небольшого шага.
-
         article.needs-context
           .needs-context__heading
             span.icon
               i.fa.fa-fingerprint
             div
               h2.title.is-6 Мой PCM-контекст
-              p Необязательно. Эти настройки уточняют личный чек-ин и сохраняются в этом браузере.
+            HintButton(label="Как использовать PCM-контекст") Необязательно. Эти настройки уточняют личный чек-ин и сохраняются в этом браузере.
           .needs-context__group
             label.label Фильтр восприятия
             .needs-filter-columns
@@ -267,7 +261,9 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
                       i.fa(:class="item.icon")
           .needs-context__paired
             .needs-context__group
-              label.label Части личности
+              .is-flex.is-align-items-center
+                label.label.mb-0 Части личности
+                HintButton(label="Как выбрать части личности") Можно выбрать до двух частей. Повторное нажатие снимает выбор.
               .tags.needs-choice-tags
                 button.tag.needs-choice(
                   v-for="item in personalities"
@@ -279,7 +275,6 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
                   span.icon
                     i.fa(:class="item.icon")
                   span {{ item.label }}
-              p.help Можно выбрать до двух частей; повторный клик снимает выбор.
             .needs-context__group
               label.label Предпочтительный канал
               .tags.needs-choice-tags
@@ -316,7 +311,7 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
               i.fa.fa-gauge-high
             div
               h2.title.is-6 Уровень стресса
-              p Отметьте текущее состояние, включая вариант «без стресса».
+            HintButton(label="Как указать уровень стресса") Отметьте текущее состояние, включая вариант «без стресса».
           .needs-stress-options
             button.needs-stress-option(
               v-for="item in stressLevels"
@@ -352,7 +347,7 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
           .control
             textarea.textarea(v-model="note" rows="3" placeholder="Что хочется поддержать в себе на этой неделе?")
         .needs-save-row
-          button.button.is-info(type="button" :disabled="!selectedNeedIds.length" @click="saveCheckin")
+          button.button.is-info.icon-action(type="button" title="Сохранить чек-ин" aria-label="Сохранить чек-ин" :disabled="!selectedNeedIds.length" @click="saveCheckin")
             span.icon
               i.fa.fa-floppy-disk
             span Сохранить чек-ин
@@ -364,8 +359,9 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
             p.heading Маленькие действия
             h2.title.is-5(v-if="selectedNeeds.length") На сегодня
             h2.title.is-5(v-else) Выберите потребность
-          span.icon
-            i.fa.fa-sparkles
+          HintButton(v-if="!selectedNeeds.length" label="Как получить рекомендации") Отметьте одну или несколько карточек, чтобы увидеть идеи для сегодняшнего дня.
+          span.icon(v-else)
+            i.fa.fa-wand-magic-sparkles
         .needs-result__content
           .needs-stress-guidance(:style="{'--stress-color': currentStress.color}")
             span.icon
@@ -385,7 +381,6 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
               div
                 strong {{ item.label }}
                 p {{ item.text }}
-          p.needs-empty(v-if="!selectedNeeds.length") Отметьте одну или несколько карточек слева — здесь появятся спокойные, выполнимые идеи.
           article.need-action(v-for="item in selectedNeeds" :key="item.id" :style="{'--need-color': item.color}")
             span.icon.need-action__icon
               i.fa(:class="item.icon")
@@ -406,29 +401,20 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
 </template>
 
 <style scoped>
-.needs-page { max-width: 1120px; }
-.needs-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.needs-hero .title { margin-bottom: 0.35rem; }
-.needs-hero .subtitle { max-width: 43rem; color: var(--app-text-muted); }
 .needs-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr); gap: 1rem; align-items: start; }
 .needs-main, .needs-result, .needs-history { border: 1px solid var(--app-border); border-radius: 0.7rem; background: var(--app-surface); box-shadow: var(--app-shadow); }
 .needs-main { padding: 1rem; }
-.needs-intro { display: flex; gap: 0.55rem; align-items: flex-start; margin-bottom: 1rem; padding: 0.7rem; border-radius: 0.5rem; background: var(--app-surface-muted); color: var(--app-text-muted); font-size: 0.86rem; }
-.needs-intro > .icon { color: var(--app-accent); }
-.needs-intro strong { color: var(--app-text); }
-.needs-intro p { margin: 0.15rem 0 0; }
 .needs-context, .needs-stress { margin-bottom: 1rem; padding: 0.85rem; border: 1px solid var(--app-border); border-radius: 0.6rem; background: var(--app-surface-muted); }
-.needs-context__heading { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.75rem; }
+.needs-context__heading { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 .needs-context__heading > .icon { color: var(--app-accent); }
 .needs-context__heading .title { margin: 0 0 0.15rem; }
-.needs-context__heading p { margin: 0; color: var(--app-text-muted); font-size: 0.8rem; line-height: 1.35; }
-.needs-context__group + .needs-context__group { margin-top: 0.65rem; }
-.needs-context__paired { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.65rem; }
-.needs-context__paired .needs-context__group + .needs-context__group { margin-top: 0; }
+.needs-context__paired + .needs-context__group { margin-top: 0.65rem; }
+.needs-context__paired { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; margin-top: 0.65rem; }
+
+.needs-context__paired .needs-context__group > .label { display: flex; align-items: center; min-height: 2rem; margin-bottom: 0; }
 .needs-context__group .label { margin-bottom: 0.35rem; font-size: 0.78rem; }
-.needs-context__group .help { margin: 0.3rem 0 0; }
 .needs-filter-tags, .needs-choice-tags { margin-bottom: 0; }
-.needs-filter-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.needs-filter-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.65rem; }
 .needs-filter-choice { min-width: 0; }
 .needs-filter-choice__label { display: block; margin-bottom: 0.3rem; color: var(--app-text-muted); font-size: 0.74rem; font-weight: 700; }
 .needs-filter, .needs-choice { min-height: 2rem; border: 1px solid var(--app-border); background: var(--app-surface); color: var(--app-text); cursor: pointer; }
@@ -436,10 +422,10 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
 .needs-filter .icon { margin: 0; font-size: 1.2rem; }
 .needs-filter.is-selected { background: color-mix(in srgb, var(--filter-color) 17%, var(--app-surface)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--filter-color) 40%, transparent), 0 0.2rem 0.5rem color-mix(in srgb, var(--filter-color) 18%, transparent); transform: translateY(-1px) scale(1.06); }
 .needs-choice.is-selected { border-color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 36%, transparent); color: var(--app-text); font-weight: 700; }
-.needs-environment { display: grid; grid-template-columns: max-content max-content; justify-content: start; gap: 0.5rem; overflow-x: auto; }
+.needs-environment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
 .needs-environment .tags { margin-bottom: 0; }
-.needs-stress-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
-.needs-stress-option { display: flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0; min-height: 2.25rem; padding: 0.3rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-surface); color: var(--app-text); cursor: pointer; font-size: 0.72rem; line-height: 1.1; text-align: center; }
+.needs-stress-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+.needs-stress-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0; min-height: 2.25rem; padding: .5rem .2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-surface); color: var(--app-text); cursor: pointer; font-size: .8rem; line-height: 1.2; text-align: center; }
 .needs-stress-option .icon { color: var(--stress-color); }
 .needs-stress-option.is-selected { border-color: var(--stress-color); background: color-mix(in srgb, var(--stress-color) 14%, var(--app-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stress-color) 40%, transparent); font-weight: 700; }
 .needs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
@@ -459,7 +445,7 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
 .needs-result__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; background: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface)); }
 .needs-result__header .heading { margin-bottom: 0.2rem; color: var(--app-text-muted); }
 .needs-result__header .title { margin: 0; }
-.needs-result__header > .icon { color: var(--app-accent); font-size: 1.7rem; }
+.needs-result__header > .icon { flex: none; width: 1.15em; height: 1.15em; color: var(--app-accent); font-size: 1.7rem; }
 .needs-result__content { display: grid; gap: 0.6rem; padding: 1rem; }
 .needs-stress-guidance { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; padding: 0.7rem; border: 1px solid var(--stress-color); border-radius: 0.5rem; background: color-mix(in srgb, var(--stress-color) 10%, var(--app-surface)); }
 .needs-stress-guidance > .icon { color: var(--stress-color); font-size: 1.1rem; }
@@ -474,28 +460,28 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
 .needs-context-guidance__item > .icon { color: var(--app-accent); }
 .needs-context-guidance__item strong { font-size: 0.82rem; }
 .needs-context-guidance__item p { margin: 0.15rem 0 0; color: var(--app-text-muted); font-size: 0.8rem; line-height: 1.35; }
-.needs-empty { margin: 0; color: var(--app-text-muted); line-height: 1.45; }
 .need-action { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--need-color); border-radius: 0.55rem; background: color-mix(in srgb, var(--need-color) 10%, var(--app-surface)); }
 .need-action__icon { color: var(--need-color); font-size: 1.2rem; }
 .need-action h3 { margin: 0 0 0.25rem; font-size: 0.86rem; }
 .need-action p { margin: 0; color: var(--app-text-muted); font-size: 0.84rem; line-height: 1.4; }
-.needs-history { margin-top: 1rem; padding: 1rem; }
+.needs-history { margin-top: var(--page-gap); padding: 1rem; }
 .needs-history__heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.65rem; }
 .needs-history__heading .title { margin: 0; }
 .needs-history__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; }
-.needs-history-item { padding: 0.7rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-muted); }
+.needs-history-item { overflow-wrap: anywhere; padding: 0.7rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-muted); }
 .needs-history-item time { color: var(--app-text-muted); font-size: 0.75rem; }
 .needs-history-item__stress { display: block; margin-top: 0.25rem; color: var(--app-text-muted); font-size: 0.72rem; }
 .needs-history-item p { margin: 0.3rem 0; color: var(--app-text); font-size: 0.8rem; line-height: 1.35; }
 .needs-history-item small { color: var(--app-text-muted); font-size: 0.75rem; line-height: 1.3; }
 
 @media screen and (max-width: 768px) {
-  .needs-hero { flex-direction: column; gap: 0.5rem; }
-  .needs-layout { grid-template-columns: minmax(0, 1fr); }
+  .needs-layout { grid-template-columns: minmax(0, 1fr); gap: var(--page-gap); }
+  .needs-main, .needs-context, .needs-stress { padding: .75rem; }
+  .needs-context, .needs-stress { margin-bottom: var(--page-gap); }
   .needs-environment { grid-template-columns: minmax(0, 1fr); }
   .needs-history__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .needs-context__paired { grid-template-columns: 1fr; }
-  .needs-filter-columns { grid-template-columns: 1fr; }
+  .needs-filter-columns { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media screen and (max-width: 460px) {

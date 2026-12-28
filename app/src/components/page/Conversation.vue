@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ServiceHeading from '@/components/template/ServiceHeading.vue'
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, onMounted, ref} from 'vue'
 import {GraphService} from '@/networker/service/graphService'
 import {NetworkService} from '@/networker/service/networkService'
@@ -166,12 +168,11 @@ onMounted(loadContacts)
 </script>
 
 <template lang="pug">
-  .container.conversation-page.mb-5
-    section.conversation-hero
-      .conversation-hero__copy
-        h1.title.is-3 Навигатор разговора
-        p.subtitle.is-6 Соберите спокойный первый шаг: цель, контекст и особенности контакта.
-      span.tag.is-light Локально · без AI
+  .container.conversation-page
+    ServiceHeading(title="Навигатор разговора")
+      | Соберите спокойный первый шаг: цель, контекст и особенности контакта. Это не оценка человека, а редактируемая опора для конкретного разговора.
+      br
+      | Локально · без AI
 
     .conversation-layout
       section.conversation-controls
@@ -180,6 +181,7 @@ onMounted(loadContacts)
             span.icon
               i.fa.fa-location-dot
             h2.title.is-6 Контекст
+            HintButton(label="Подсказка о контексте") {{ currentContext.note }}
           .tags.conversation-choice-tags
             button.tag.conversation-choice(
               v-for="item in contexts"
@@ -191,13 +193,16 @@ onMounted(loadContacts)
               span.icon
                 i.fa(:class="item.icon")
               span {{ item.label }}
-          p.help {{ currentContext.note }}
 
         article.conversation-step
           .conversation-step__heading
             span.icon
               i.fa.fa-address-book
             h2.title.is-6 Контакт
+            HintButton(label="Как выбрать контакт")
+              template(v-if="selectedContact?.node.pcmHint.filter") Для этой сессии используется профиль контакта. Изменить его можно в Мымре.
+              template(v-else-if="selectedContact") Выберите цветную иконку типа. Это применится только к этому разговору и не изменит карточку контакта.
+              template(v-else) Выберите контакт из Мымры или цветную иконку типа, чтобы уточнить рекомендации.
           .conversation-search-row(v-if="showContactSearch")
             form.conversation-contact-search(@submit.prevent="selectFirstContact")
               .field.has-addons
@@ -241,7 +246,7 @@ onMounted(loadContacts)
               span(v-else) Гипотеза не заполнена
           .conversation-contact-row(v-else)
             .control.select.is-fullwidth
-              select(v-model="selectedContactKey")
+              select(v-model="selectedContactKey" aria-label="Контакт из Мымры")
                 option(value="") Выбрать из мымры
                 optgroup(v-for="networkName in filteredNetworkNames" :key="networkName" :label="networkName")
                   option(v-for="item in filteredContacts.filter(contact => contact.networkName === networkName)" :key="item.key" :value="item.key") {{ item.node.name || 'Без имени' }}
@@ -265,7 +270,6 @@ onMounted(loadContacts)
               )
                 span.icon
                   i.fa(:class="item.icon" aria-hidden="true")
-          p.help(v-else) Для этой сессии используется профиль контакта; изменить его можно в мымре.
 
         article.conversation-step
           .conversation-step__heading
@@ -297,8 +301,6 @@ onMounted(loadContacts)
               i.fa.fa-compass
             div
               strong {{ emptyHypothesisTitle }}
-              p(v-if="selectedContact") Выберите цветную иконку типа в блоке «Контакт» — это применится только к этому разговору и не изменит карточку контакта.
-              p(v-else) Выберите контакт из мымры или цветную иконку типа — тогда рекомендации станут более адресными.
           .conversation-result__section
             .conversation-result__section-heading
               span.icon
@@ -337,22 +339,18 @@ onMounted(loadContacts)
                 i.fa.fa-rotate-left
               h3 Если не подошло
             p {{ recommendation.fallback }}
-          router-link.button.is-light.conversation-dictionary(
+          router-link.button.is-light.conversation-dictionary.icon-action(
+            title="Открыть в конструкторе фраз" aria-label="Открыть в конструкторе фраз"
             :to="{name: 'dictionary', query: dictionaryQuery}"
           )
             span.icon
               i.fa.fa-pen-to-square
             span Открыть в конструкторе фраз
-          p.conversation-disclaimer Это не оценка человека, а редактируемая опора для конкретного разговора.
 </template>
 
 <style scoped>
-.conversation-page { max-width: 1120px; }
-.conversation-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.conversation-hero .title { margin-bottom: 0.35rem; }
-.conversation-hero .subtitle { max-width: 42rem; color: var(--app-text-muted); }
-.conversation-layout { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr); gap: 1rem; align-items: start; }
-.conversation-controls { display: grid; gap: 0.75rem; }
+.conversation-layout { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr); gap: var(--page-gap); align-items: start; }
+.conversation-controls { display: grid; gap: var(--page-gap); }
 .conversation-step, .conversation-result { border: 1px solid var(--app-border); border-radius: 0.7rem; background: var(--app-surface); box-shadow: var(--app-shadow); }
 .conversation-step { padding: 1rem; }
 .conversation-step__heading { display: flex; gap: 0.45rem; align-items: center; margin-bottom: 0.65rem; }
@@ -360,7 +358,7 @@ onMounted(loadContacts)
 .conversation-choice-tags, .conversation-type-tags { margin-bottom: 0; }
 .conversation-choice, .conversation-type { min-height: 2.25rem; border: 1px solid var(--app-border); background: var(--app-surface-muted); color: var(--app-text); cursor: pointer; }
 .conversation-choice.is-selected { border-color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface)); font-weight: 700; }
-.conversation-contact-row { display: flex; align-items: stretch; gap: 0.5rem; }
+.conversation-contact-row { margin-bottom: .75rem; display: flex; align-items: stretch; gap: 0.5rem; }
 .conversation-contact-row .select { flex: 1 1 auto; min-width: 0; }
 .conversation-search-row { display: flex; align-items: stretch; gap: 0.5rem; }
 .conversation-search-row .conversation-contact-search { flex: 1 1 auto; min-width: 0; }
@@ -384,34 +382,31 @@ onMounted(loadContacts)
 .conversation-result__header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border-bottom: 1px solid var(--app-border); background: color-mix(in srgb, var(--type-color, var(--app-accent)) 10%, var(--app-surface)); }
 .conversation-result__header .heading { margin-bottom: 0.2rem; color: var(--app-text-muted); }
 .conversation-result__header .title { margin: 0; }
-.conversation-result__type { color: var(--type-color, var(--app-accent)); font-size: 2rem; }
-.conversation-result__content { padding: 1.1rem; }
-.conversation-result__content .notification { margin-bottom: 0.85rem; }
+.conversation-result__type { flex: none; width: 1.15em; height: 1.15em; color: var(--type-color, var(--app-accent)); font-size: 2rem; }
+.conversation-result__content { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: 1rem; }
+.conversation-result__content .notification { margin-bottom: 0; }
 .conversation-empty-hypothesis { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.75rem; border: 1px solid var(--app-border); background: var(--app-surface-muted); color: var(--app-text); }
 .conversation-empty-hypothesis > .icon { color: var(--app-accent); }
 .conversation-empty-hypothesis strong { display: block; margin-bottom: 0.2rem; }
 .conversation-empty-hypothesis p { margin: 0; color: var(--app-text-muted); font-size: 0.84rem; line-height: 1.4; }
-.conversation-result__section { padding: 0.8rem 0; }
 .conversation-result__section-heading { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.45rem; }
 .conversation-result__section-heading .icon { color: var(--type-color, var(--app-accent)); }
 .conversation-result__section h3 { margin: 0; font-size: 0.86rem; }
 .conversation-result__section p, .conversation-result__section li { color: var(--app-text-muted); line-height: 1.45; }
 .conversation-opening { margin: 0; padding: 0.8rem 0.9rem; border-left: 3px solid var(--type-color, var(--app-accent)); border-radius: 0 0.45rem 0.45rem 0; background: color-mix(in srgb, var(--type-color, var(--app-accent)) 10%, var(--app-surface-muted)); color: var(--app-text); font-size: 1rem; font-weight: 600; line-height: 1.45; }
-.conversation-result__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; padding: 0.8rem 0; }
+.conversation-result__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .conversation-result__pair .conversation-result__section { min-height: 100%; padding: 0.75rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-muted); }
 .conversation-questions { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; counter-reset: question; }
 .conversation-questions li { position: relative; min-height: 2.15rem; padding: 0.45rem 0.6rem 0.45rem 2.35rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-surface-muted); counter-increment: question; }
 .conversation-questions li::before { position: absolute; top: 0.43rem; left: 0.55rem; display: grid; width: 1.25rem; height: 1.25rem; place-items: center; border-radius: 50%; background: var(--type-color, var(--app-accent)); color: #fff; content: counter(question); font-size: 0.72rem; font-weight: 700; }
-.conversation-result__section.is-caution, .conversation-result__section.is-fallback { margin-top: 0.75rem; padding: 0.8rem; border: 0; border-radius: 0.5rem; }
+.conversation-result__section.is-caution, .conversation-result__section.is-fallback { padding: 0.8rem; border: 0; border-radius: 0.5rem; }
 .conversation-result__section.is-caution { background: color-mix(in srgb, #f6b73c 15%, var(--app-surface)); }
 .conversation-result__section.is-caution .conversation-result__section-heading .icon, .conversation-result__section.is-caution h3 { color: #a96600; }
 .conversation-result__section.is-fallback { background: color-mix(in srgb, var(--app-accent) 10%, var(--app-surface)); }
 .conversation-result__section.is-fallback h3 { color: var(--app-accent); }
-.conversation-disclaimer { margin: 0.85rem 0 0; color: var(--app-text-muted); font-size: 0.78rem; line-height: 1.4; }
-.conversation-dictionary { margin-top: 0.85rem; }
+.conversation-dictionary { justify-self: start; }
 
 @media screen and (max-width: 768px) {
-  .conversation-hero { flex-direction: column; gap: 0.5rem; }
   .conversation-layout { grid-template-columns: 1fr; }
   .conversation-result__pair { grid-template-columns: 1fr; }
   .conversation-contact-row { align-items: stretch; }
