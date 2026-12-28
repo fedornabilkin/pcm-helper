@@ -2,10 +2,12 @@
 import ServiceHeading from '@/components/template/ServiceHeading.vue'
 import HintButton from '@/core/components/HintButton.vue'
 import PracticeQuestionId from '@/pcm/components/PracticeQuestionId.vue'
-import {computed, nextTick, ref, shallowRef} from 'vue'
+import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue'
 import {useLocalStore} from '@/core/composable/store/localStore'
+import {parseJsonOrFallback} from '@/core/json/safeJson'
 import {perceptions, skills, type PracticeOption} from '@/pcm/practice/task'
-import {createRounds, roundCount, shuffle, startPractice, type PracticeProgress} from '@/pcm/practice/rounds'
+import {allTasks, dateKey, roundCount, shuffle} from '@/pcm/practice/rounds'
+import {usePracticeDay} from '@/pcm/practice/usePracticeDay'
 import {PCM_HINT_FILTERS} from '@/networker/entity/graph/pcmHint'
 
 interface PracticeAttempt {
@@ -20,28 +22,29 @@ interface PracticeHistoryDay {
   attempts: PracticeAttempt[];
 }
 
-const {state: storedProgress, save: saveProgress} = useLocalStore('pcm-practice-progress')
-const {state: storedHistory, save: saveHistory} = useLocalStore('pcm-practice-history', {days: [] as PracticeHistoryDay[]})
-const initial = startPractice(storedProgress.value)
-const rounds = shallowRef(initial.rounds)
-const tasks = computed(() => rounds.value[0])
-const roundNumber = computed(() => roundCount - rounds.value.length + 1)
-const selectedAnswers = ref(initial.answers)
-const mistakes = ref(initial.mistakes)
-const startedAt = ref(Date.now() - initial.elapsed)
+const historyKey = 'pcm-practice-history'
+const {state: storedHistory, save: saveHistory} = useLocalStore(historyKey, {days: [] as PracticeHistoryDay[]})
+function syncHistory(event: StorageEvent) {
+  if (event.key === historyKey) storedHistory.value = parseJsonOrFallback(event.newValue, {days: []})
+}
+onMounted(() => window.addEventListener('storage', syncHistory))
+onBeforeUnmount(() => window.removeEventListener('storage', syncHistory))
+const {day, tasks, stats, activeTaskIndex, activeTask, completed, isFinished, nextCount, selectTask, changeRound, answer} = usePracticeDay()
 const practiceCard = ref<HTMLElement>()
 const feedback = ref<HTMLElement>()
-const completed = computed(() => tasks.value.filter(task =>
-  task.options.some(option => option.id === selectedAnswers.value[task.id] && option.correct),
-).map(task => task.id))
-const activeTaskIndex = ref(Math.max(0, tasks.value.findIndex(task => !completed.value.includes(task.id))))
 const shuffledOptions = computed(() => tasks.value.map(task => shuffle(task.options)))
 const activeOptions = computed(() => shuffledOptions.value[activeTaskIndex.value])
-const activeTask = computed(() => tasks.value[activeTaskIndex.value])
-const focus = computed(() => PCM_HINT_FILTERS.find(item => item.value === activeTask.value.filter))
-const activeAnswer = computed(() => activeTask.value.options.find(option => option.id === selectedAnswers.value[activeTask.value.id]))
-const progress = computed(() => `${completed.value.length} / ${tasks.value.length}`)
-const isFinished = computed(() => completed.value.length === tasks.value.length)
+const focus = computed(() => PCM_HINT_FILTERS.find(item => item.value === activeTask.value?.filter))
+const selectedAnswerId = computed(() => activeTask.value && day.value.answers[activeTask.value.id])
+const activeAnswer = computed(() => activeTask.value?.options.find(option => option.id === selectedAnswerId.value))
+const dayFinished = computed(() => completed.value.size === allTasks.length)
+const nextTaskIndex = computed(() => {
+  for (let step = 1; step < tasks.value.length; step++) {
+    const index = (activeTaskIndex.value + step) % tasks.value.length
+    if (!completed.value.has(tasks.value[index].id)) return index
+  }
+  return -1
+})
 const historyDays = computed<PracticeHistoryDay[]>(() => {
   if (!Array.isArray(storedHistory.value?.days)) {
     return []
@@ -56,7 +59,6 @@ const historyDays = computed<PracticeHistoryDay[]>(() => {
 const allAttempts = computed(() => historyDays.value.flatMap(day => day.attempts))
 const bestAttempt = computed(() => [...allAttempts.value].sort((first, second) => first.mistakes - second.mistakes || first.durationSeconds - second.durationSeconds)[0])
 
-const dateKey = (date: Date): string => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 const formatDuration = (durationSeconds: number): string => {
   const minutes = Math.floor(durationSeconds / 60)
   const seconds = durationSeconds % 60
@@ -70,22 +72,22 @@ const formatMistakes = (count: number): string => {
 }
 const formatDate = (date: string): string => new Intl.DateTimeFormat('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(`${date}T12:00:00`))
 const formatTime = (date: string): string => new Intl.DateTimeFormat('ru-RU', {hour: '2-digit', minute: '2-digit'}).format(new Date(date))
-const isToday = (date: string): boolean => date === dateKey(new Date())
+const isToday = (date: string): boolean => date === day.value.date
 
 const saveAttempt = (): void => {
   const completedAt = new Date()
   const today = dateKey(completedAt)
   const attempt: PracticeAttempt = {
     completedAt: completedAt.toISOString(),
-    durationSeconds: Math.max(1, Math.round((Date.now() - startedAt.value) / 1000)),
-    mistakes: mistakes.value,
+    durationSeconds: Math.max(1, Math.round(stats.value.elapsed / 1000)),
+    mistakes: stats.value.mistakes,
     total: tasks.value.length,
   }
   const existingDays = historyDays.value
   const previousDay = existingDays.find(day => day.date === today)
   const updatedDay: PracticeHistoryDay = {
     date: today,
-    attempts: [attempt, ...(previousDay?.attempts ?? [])].slice(0, 5),
+    attempts: [attempt, ...(previousDay?.attempts ?? [])].slice(0, roundCount),
   }
   storedHistory.value = {
     days: [updatedDay, ...existingDays.filter(day => day.date !== today)].sort((first, second) => second.date.localeCompare(first.date)).slice(0, 10),
@@ -93,58 +95,30 @@ const saveAttempt = (): void => {
   saveHistory()
 }
 
-const persistRound = (): void => {
-  storedProgress.value = {
-    rounds: rounds.value.map(round => round.map(task => task.id)),
-    answers: selectedAnswers.value,
-    mistakes: mistakes.value,
-    elapsed: Math.max(0, Date.now() - startedAt.value),
-  } satisfies PracticeProgress
-  saveProgress()
-}
-
-persistRound()
-
 const selectAnswer = async (option: PracticeOption): Promise<void> => {
-  if (completed.value.includes(activeTask.value.id)) return
-  selectedAnswers.value[activeTask.value.id] = option.id
-  if (!option.correct) mistakes.value += 1
-  if (isFinished.value) saveAttempt()
-  persistRound()
+  if (answer(option)) saveAttempt()
   await nextTick()
   feedback.value?.scrollIntoView({block: 'nearest'})
 }
 
-const setActiveTask = async (index: number): Promise<void> => {
-  activeTaskIndex.value = index
+const showCard = async (): Promise<void> => {
   await nextTick()
   const card = practiceCard.value
   if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({block: 'start'})
 }
 
-const nextTask = (): void => {
-  const count = tasks.value.length
-  for (let step = 1; step < count; step++) {
-    const index = (activeTaskIndex.value + step) % count
-    if (!completed.value.includes(tasks.value[index].id)) {
-      setActiveTask(index)
-      return
-    }
-  }
-  setActiveTask((activeTaskIndex.value + 1) % count)
+const setActiveTask = (index: number): void => {
+  selectTask(index)
+  showCard()
 }
 
-const resetPractice = (): void => {
-  rounds.value = rounds.value.length > 1 ? rounds.value.slice(1) : createRounds()
-  selectedAnswers.value = {}
-  mistakes.value = 0
-  startedAt.value = Date.now()
-  setActiveTask(0)
-  persistRound()
+const nextSeries = (): void => {
+  changeRound()
+  showCard()
 }
 
 const optionClass = (option: PracticeOption): Record<string, boolean> => {
-  const isSelected = selectedAnswers.value[activeTask.value.id] === option.id
+  const isSelected = selectedAnswerId.value === option.id
   return {
     'is-selected': isSelected,
     'is-correct': isSelected && option.correct,
@@ -165,9 +139,9 @@ const filterOptionMeta = (option: PracticeOption) => {
     ServiceHeading(title="Практикум PCM")
       | В каждой серии четыре ситуации. Выбирайте ответ, который точнее всего подходит к вопросу.
       br
-      | По одной реплике можно заметить фильтр восприятия. Для вывода о личности этого мало. Прогресс сохраняется в этом браузере.
+      | По одной реплике можно заметить фильтр восприятия. Для вывода о личности этого мало. Решённые задания вернутся завтра по местному времени. Прогресс сохраняется в этом браузере.
       template(#status)
-        span.tag.is-light.ml-auto(:aria-label="'Прогресс: ' + progress") {{ progress }}
+        span.tag.is-light.ml-auto.practice-daily-count Сегодня {{ completed.size }} / {{ allTasks.length }}
 
     .practice-layout
       aside.practice-nav
@@ -176,67 +150,74 @@ const filterOptionMeta = (option: PracticeOption) => {
           v-for="(task, index) in tasks"
           :key="task.id" :aria-label="skills[task.skill].label" :title="skills[task.skill].label" :aria-pressed="activeTaskIndex === index"
           type="button"
-          :class="{'is-active': activeTaskIndex === index, 'is-complete': completed.includes(task.id)}"
+          :class="{'is-active': activeTaskIndex === index, 'is-complete': completed.has(task.id)}"
+          :disabled="completed.has(task.id)"
           @click="setActiveTask(index)"
         )
           span.icon
-            i.fa(:class="completed.includes(task.id) ? 'fa-circle-check' : skills[task.skill].icon")
+            i.fa(:class="completed.has(task.id) ? 'fa-circle-check' : skills[task.skill].icon")
           span {{ skills[task.skill].label }}
-        button.button.is-small.is-light.practice-reset.icon-action(title="Перейти к другой серии" aria-label="Перейти к другой серии" v-if="!isFinished" type="button" @click="resetPractice")
+        button.button.is-small.is-light.practice-reset.icon-action(title="Перейти к другой серии" aria-label="Перейти к другой серии" v-if="!isFinished && nextCount" type="button" @click="nextSeries")
           span.icon
             i.fa.fa-shuffle
           span Другая серия
 
       section.practice-card(ref="practiceCard")
-        header.practice-card__header
-          .practice-card__meta
-            span.icon
-              i.fa(:class="skills[activeTask.skill].icon")
-            span {{ skills[activeTask.skill].label }}
-          span.tag.is-light Серия {{ roundNumber }} из {{ roundCount }}
-        .practice-card__content
-          .is-flex.is-align-items-center.is-gap-1.mb-3
-            h2.title.is-4.mb-0 {{ activeTask.title }}
-            HintButton(label="Подсказка к заданию") {{ activeTask.principle }}
-          blockquote.practice-prompt {{ activeTask.prompt }}
-          p.practice-situation {{ activeTask.situation }}
-          PracticeQuestionId(:key="activeTask.id" :id="activeTask.id")
-          .practice-options
-            button.practice-option(
-              v-for="option in activeOptions"
-              :key="activeTask.id + option.id"
-              :aria-pressed="selectedAnswers[activeTask.id] === option.id"
-              :aria-disabled="completed.includes(activeTask.id)"
-              type="button"
-              :class="[optionClass(option), {'is-filter-option': filterOptionMeta(option)}]"
-              :style="filterOptionMeta(option) ? {'--type-color': filterOptionMeta(option)?.color} : undefined"
-              @click="selectAnswer(option)"
-            )
-              span.practice-option__type-icon(aria-hidden="true" v-if="filterOptionMeta(option)")
-                i.fa(:class="filterOptionMeta(option)?.icon")
-              span.icon.practice-option__result(aria-hidden="true" v-if="selectedAnswers[activeTask.id] === option.id")
-                i.fa(:class="option.correct ? 'fa-check' : 'fa-rotate-left'")
-              span {{ option.label }}
-          .practice-feedback(ref="feedback" role="status" v-if="activeAnswer" :class="activeAnswer.correct ? 'is-correct' : 'is-wrong'")
-            span.icon
-              i.fa(:class="activeAnswer.correct ? 'fa-circle-check' : 'fa-lightbulb'")
-            div
-              strong {{ activeAnswer.correct ? 'Подходит' : 'Попробуйте ещё' }}
-              p {{ activeAnswer.explanation }}
-              p.practice-focus(v-if="activeAnswer.correct && activeTask.skill !== 'filter' && focus")
-                i.fa.mr-1(:class="focus.icon" :style="{color: focus.color}" aria-hidden="true")
-                | Фильтр упражнения — {{ focus.label }} · {{ perceptions[focus.value] }}
+        template(v-if="activeTask")
+          header.practice-card__header
+            .practice-card__meta
+              span.icon
+                i.fa(:class="skills[activeTask.skill].icon")
+              span {{ skills[activeTask.skill].label }}
+            span.tag.is-light Серия {{ day.roundIndex + 1 }} из {{ roundCount }}
+          .practice-card__content
+            .is-flex.is-align-items-center.is-gap-1.mb-3
+              h2.title.is-4.mb-0 {{ activeTask.title }}
+              HintButton(label="Подсказка к заданию") {{ activeTask.principle }}
+            blockquote.practice-prompt {{ activeTask.prompt }}
+            p.practice-situation {{ activeTask.situation }}
+            PracticeQuestionId(:key="activeTask.id" :id="activeTask.id")
+            .practice-options
+              button.practice-option(
+                v-for="option in activeOptions"
+                :key="activeTask.id + option.id"
+                :aria-pressed="selectedAnswerId === option.id"
+                :aria-disabled="completed.has(activeTask.id)"
+                type="button"
+                :class="[optionClass(option), {'is-filter-option': filterOptionMeta(option)}]"
+                :style="filterOptionMeta(option) ? {'--type-color': filterOptionMeta(option)?.color} : undefined"
+                @click="selectAnswer(option)"
+              )
+                span.practice-option__type-icon(aria-hidden="true" v-if="filterOptionMeta(option)")
+                  i.fa(:class="filterOptionMeta(option)?.icon")
+                span.icon.practice-option__result(aria-hidden="true" v-if="selectedAnswerId === option.id")
+                  i.fa(:class="option.correct ? 'fa-check' : 'fa-rotate-left'")
+                span {{ option.label }}
+            .practice-feedback(ref="feedback" role="status" v-if="activeAnswer" :class="activeAnswer.correct ? 'is-correct' : 'is-wrong'")
+              span.icon
+                i.fa(:class="activeAnswer.correct ? 'fa-circle-check' : 'fa-lightbulb'")
+              div
+                strong {{ activeAnswer.correct ? 'Подходит' : 'Попробуйте ещё' }}
+                p {{ activeAnswer.explanation }}
+                p.practice-focus(v-if="activeAnswer.correct && activeTask.skill !== 'filter' && focus")
+                  i.fa.mr-1(:class="focus.icon" :style="{color: focus.color}" aria-hidden="true")
+                  | Фильтр упражнения — {{ focus.label }} · {{ perceptions[focus.value] }}
+        .practice-card__content(v-else)
+          h2.title.is-5.mb-0 {{ dayFinished ? 'Практика на сегодня завершена' : 'Серия пройдена' }}
         footer.practice-card__footer
-          p(v-if="isFinished") Серия пройдена.
-          HintButton(v-else label="Как пройти задание") Выберите ответ и прочитайте разбор. Можно попробовать ещё раз. «Другая серия» пропускает оставшиеся задания без записи в статистику.
-          button.button.is-success(type="button" v-if="isFinished" @click="resetPractice")
-            span.icon
-              i.fa.fa-rotate-left(aria-hidden="true")
-            span Ещё 4 ситуации
-          button.button.is-info.icon-action(type="button" v-else @click="nextTask" aria-label="Следующее задание" title="Следующее задание")
-            span Следующее
-            span.icon
-              i.fa.fa-arrow-right
+          p(v-if="dayFinished" role="status") Все {{ allTasks.length }} заданий на сегодня выполнены. Они снова будут доступны завтра.
+          template(v-else-if="isFinished")
+            p(v-if="activeTask") Серия пройдена.
+            button.button.is-success(type="button" @click="nextSeries")
+              span.icon
+                i.fa.fa-arrow-right(aria-hidden="true")
+              span {{ nextCount === 4 ? 'Ещё 4 ситуации' : 'Продолжить серию' }}
+          template(v-else)
+            HintButton(label="Как пройти задание") После ошибки можно попробовать снова. Если сменить серию, к пропущенным заданиям можно вернуться сегодня.
+            button.button.is-info.icon-action(v-if="nextTaskIndex >= 0" type="button" @click="setActiveTask(nextTaskIndex)" aria-label="Следующее задание" title="Следующее задание")
+              span Следующее
+              span.icon
+                i.fa.fa-arrow-right
 
       section.practice-stats
         header.practice-stats__header
@@ -254,7 +235,7 @@ const filterOptionMeta = (option: PracticeOption) => {
           article.practice-history-day(v-for="day in historyDays" :key="day.date")
             header.practice-history-day__header
               strong {{ isToday(day.date) ? 'Сегодня' : formatDate(day.date) }}
-              span {{ day.attempts.length }} {{ plurals.select(day.attempts.length) === 'few' ? 'раза' : 'раз' }}
+              span {{ day.attempts.length }} {{ plurals.select(day.attempts.length) === 'one' ? 'серия' : plurals.select(day.attempts.length) === 'few' ? 'серии' : 'серий' }}
             .practice-history-attempts
               div.practice-history-attempt(v-for="attempt in day.attempts" :key="attempt.completedAt")
                 span.practice-history-attempt__time {{ formatTime(attempt.completedAt) }}
@@ -263,12 +244,14 @@ const filterOptionMeta = (option: PracticeOption) => {
 </template>
 
 <style scoped>
+.practice-daily-count { padding-inline: .35rem; font-variant-numeric: tabular-nums; }
 .practice-layout { display: grid; grid-template-columns: 170px minmax(0, 1fr) 245px; gap: 1rem; align-items: start; }
 .practice-nav, .practice-card, .practice-stats { border: 1px solid var(--app-border); border-radius: 0.7rem; background: var(--app-surface); box-shadow: var(--app-shadow); }
 .practice-nav { display: grid; gap: 0.35rem; padding: 0.65rem; }
 .practice-nav__title { margin: 0.2rem 0 0.3rem; padding: 0 0.3rem; color: var(--app-text-muted); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
 .practice-nav__item { display: flex; align-items: center; gap: 0.4rem; min-height: 2.35rem; padding: 0.4rem 0.5rem; border: 1px solid transparent; border-radius: 0.45rem; background: transparent; color: var(--app-text); cursor: pointer; font-size: 0.82rem; text-align: left; }
-.practice-nav__item:hover { background: var(--app-surface-muted); }
+.practice-nav__item:disabled { cursor: default; }
+.practice-nav__item:enabled:hover { background: var(--app-surface-muted); }
 .practice-nav__item.is-active { border-color: var(--app-accent); background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface)); font-weight: 700; }
 .practice-nav__item.is-complete .icon { color: #1f9d61; }
 .practice-reset { margin-top: 0.35rem; }
