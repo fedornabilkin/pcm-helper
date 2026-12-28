@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import {useRoute} from "vue-router";
 
+import {useDesign} from '@/pcm/useDesign'
+
+const {selected} = useDesign()
 const route = useRoute()
 
 const sections = [
@@ -36,8 +39,14 @@ const isActive = (routeName: string): boolean => route.name === routeName
 <template lang="pug">
 section.pcm-learning-nav(aria-label="Навигатор по PCM")
   .pcm-learning-nav__heading
-    h2.title.is-5 Практика PCM
-    p Начните с наблюдения за словами и реакциями, затем выберите подходящий способ начать разговор.
+    .filter-example(v-if="selected.example" :key="selected.id")
+      i.fa(:class="selected.icon" aria-hidden="true")
+      div
+        h2.title.is-5 {{ selected.title }}
+        p «{{ selected.example }}»
+    template(v-else)
+      h2.title.is-5 Практика PCM
+      p Начните с наблюдения за словами и реакциями, затем выберите подходящий способ начать разговор.
   .pcm-learning-nav__steps
     .tabs.is-toggle.is-toggle-rounded.is-small
       ul
@@ -108,6 +117,17 @@ section.pcm-learning-nav(aria-label="Навигатор по PCM")
     padding: 0.75rem;
   }
 
-  .pcm-learning-nav__steps .tabs ul { justify-content: flex-start; }
+  .pcm-learning-nav__steps .tabs ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .35rem;
+    padding: .2rem;
+  }
+  .pcm-learning-nav__steps .tabs li a {
+    padding-inline: .1rem;
+    border-radius: .65rem;
+    font-size: clamp(.6rem, 2.85vw, .8rem);
+    min-height: 2.6rem;
+  }
 }
 </style>

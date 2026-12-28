@@ -44,12 +44,12 @@ const openModal = (item, type) => {
           .message-body
             | {{ item.description }}
 
-        p {{ item.getFace() }}
+        p.expression {{ item.getFace() }}
         hr
 
         tag-list(:tagclass="item.backgroundColor()" :tags="item.keywords")
 
-        p
+        p.question
           span.icon(title="Витальный вопрос")
             i.fa.fa-question-circle(:class="item.textColor()" aria-hidden='true')
           | {{ item.question }}
@@ -76,7 +76,7 @@ const openModal = (item, type) => {
   URL: https://xsgames.co/animatiss
 ---------------------------------------------- */
 
-.card.dreamer .card-header-title {
+[data-design="classic"] .card.dreamer .card-header-title {
   animation: blur-out-contract 12s linear both;
   animation-iteration-count: infinite;
 }
@@ -87,11 +87,11 @@ const openModal = (item, type) => {
   25% {transform: scale(1); filter: blur(.01px); opacity: 1}
 }
 
-.card.rebel .card-header-title{
+[data-design="classic"] .card.rebel .card-header-title{
   transform: rotate(-4deg);
 }
 
-.card.rebel .card-header-icon span.icon{
+[data-design="classic"] .card.rebel .card-header-icon span.icon{
   animation:jello-horizontal 7s linear both;
   animation-iteration-count: infinite;
   animation-delay: .3s;
@@ -107,7 +107,7 @@ const openModal = (item, type) => {
   100% {transform: scaleZ(1);}
 }
 
-.card.activist .card-header-title {
+[data-design="classic"] .card.activist .card-header-title {
   animation: move-right-left 15s linear both;
   animation-iteration-count: infinite;
   animation-delay: .3s;
@@ -132,6 +132,6 @@ const openModal = (item, type) => {
   .card-footer-item { padding-inline: .2rem; font-size: .85rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .filter-card .card-header .card-header-title, .filter-card .card-header-icon span.icon { animation: none; }
+  .filter-card .card-header .card-header-title, .filter-card .card-header-icon span.icon { animation: none !important; }
 }
 </style>

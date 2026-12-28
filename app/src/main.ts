@@ -8,6 +8,7 @@ import '@fortawesome/fontawesome-free/css/fontawesome.css';
 import '@/assets/font-awesome.css';
 import 'bulma/css/bulma.css';
 import '@/assets/bulma/root-custom.css'
+import '@/pcm/design.css'
 
 useTheme().applyTheme()
 

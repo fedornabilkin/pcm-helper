@@ -1,16 +1,24 @@
 <script setup>
 import PCM from "@/pcm/service";
 import {pcmFilter} from "@/pcm/entity/filter";
-import {ref} from "vue";
+import {computed, ref} from "vue";
 import FilterCard from "@/pcm/components/FilterCard.vue";
 import WordModal from "@/pcm/components/WordModal.vue";
 import NeedsModal from "@/pcm/components/NeedsModal.vue";
 import StressModal from "@/pcm/components/StressModal.vue";
 import PcmLearningNav from "@/pcm/components/PcmLearningNav.vue";
 
+import {useDesign} from '@/pcm/useDesign'
+
+const {design} = useDesign()
 const service = new PCM()
 
 const items = ref([])
+
+const orderedItems = computed(() => {
+  const first = items.value.find(item => item.name === design.value)
+  return first ? [first, ...items.value.filter(item => item !== first)] : items.value
+})
 
 service.getFilter()
     .then((result) => {
@@ -42,8 +50,8 @@ const openModal = (item, type) => {
 <template lang="pug">
 .container.mb-4
   PcmLearningNav
-  .columns.is-multiline
-    .column.is-half-tablet.is-one-third-fullhd(v-for="item in items")
+  .columns.is-multiline.filter-grid
+    .column.is-half-tablet.is-one-third-fullhd(v-for="item in orderedItems" :key="item.name")
       FilterCard(:item="item" @open-modal="openModal")
 
 WordModal(
