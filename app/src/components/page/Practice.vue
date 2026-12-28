@@ -1,28 +1,11 @@
 <script setup lang="ts">
 import ServiceHeading from '@/components/template/ServiceHeading.vue'
 import HintButton from '@/core/components/HintButton.vue'
-import {computed, ref} from 'vue'
+import {computed, nextTick, ref, shallowRef} from 'vue'
 import {useLocalStore} from '@/core/composable/store/localStore'
-import {filterTaskBank} from '@/pcm/practice/filterTaskBank'
+import {skills, type PracticeOption} from '@/pcm/practice/task'
+import {createRounds, roundCount, shuffle, startPractice, type PracticeProgress} from '@/pcm/practice/rounds'
 import {PCM_HINT_FILTERS} from '@/networker/entity/graph/pcmHint'
-
-interface PracticeOption {
-  id: string;
-  label: string;
-  correct: boolean;
-  explanation: string;
-}
-
-interface PracticeTask {
-  id: string;
-  skill: string;
-  icon: string;
-  title: string;
-  prompt: string;
-  situation?: string;
-  options: PracticeOption[];
-  principle: string;
-}
 
 interface PracticeAttempt {
   completedAt: string;
@@ -36,171 +19,23 @@ interface PracticeHistoryDay {
   attempts: PracticeAttempt[];
 }
 
-interface PracticeHistory {
-  days: PracticeHistoryDay[];
-}
-
-const coreTasks: PracticeTask[] = [
-  {
-    id: 'filter', skill: 'Наблюдение', icon: 'fa-filter', title: 'Уловить фильтр',
-    prompt: '«Давайте сначала сверим факты, варианты и сроки. Тогда будет проще решить».',
-    situation: 'Какая часть сообщения здесь наиболее заметна?',
-    options: [
-      {id: 'logic', label: 'Логик: факты и структура', correct: true, explanation: 'Верно: внимание направлено на данные, варианты и ясный план.'},
-      {id: 'soulful', label: 'Душевный: контакт и тепло', correct: false, explanation: 'В этой фразе почти нет обращения к отношениям или чувствам.'},
-      {id: 'rebel', label: 'Бунтарь: игра и реакция', correct: false, explanation: 'Здесь нет спонтанного, игрового или эмоционального отклика.'},
-    ],
-    principle: 'Один фрагмент речи — это наблюдение, а не вывод о личности человека.',
-  },
-  {
-    id: 'channel', skill: 'Канал', icon: 'fa-tower-cell', title: 'Начать разговор',
-    prompt: 'Коллега расстроен после сложной встречи и отвечает очень коротко.',
-    situation: 'Как безопаснее начать разговор?',
-    options: [
-      {id: 'caring', label: '«Похоже, встреча была непростой. Хочешь немного рассказать?»', correct: true, explanation: 'Верно: сначала создаётся контакт и право не торопиться с решением.'},
-      {id: 'directive', label: '«Соберись и пришли мне план до конца дня».', correct: false, explanation: 'Просьба может быть уместна позже, но сейчас она усиливает давление.'},
-      {id: 'question', label: '«Назови три причины, почему встреча не удалась».', correct: false, explanation: 'Конкретный вопрос полезен, но на старте он может прозвучать как разбор ошибки.'},
-    ],
-    principle: 'Выбирайте канал по ситуации, а не по предполагаемому «типу» человека.',
-  },
-  {
-    id: 'repair', skill: 'Восстановление', icon: 'fa-wrench', title: 'Исправить реплику',
-    prompt: 'В ответ на длинное объяснение собеседник сказал: «Я вообще не понимаю, чего ты от меня хочешь».',
-    situation: 'Как лучше переформулировать следующий шаг?',
-    options: [
-      {id: 'simple', label: '«Сейчас нужен только один ответ: сможешь взять эту задачу до пятницы?»', correct: true, explanation: 'Верно: одна понятная просьба снижает перегрузку и помогает вернуть контакт.'},
-      {id: 'more', label: '«Тогда я ещё раз объясню все детали с самого начала».', correct: false, explanation: 'Дополнительные детали часто усиливают перегрузку, если смысл уже потерян.'},
-      {id: 'blame', label: '«Ты просто не слушал(а), я всё уже сказал(а)».', correct: false, explanation: 'Оценка собеседника переводит разговор в защиту, а не к прояснению.'},
-    ],
-    principle: 'При сбое полезно сократить сообщение, назвать один шаг и проверить понимание.',
-  },
-  {
-    id: 'style', skill: 'Формат', icon: 'fa-people-arrows', title: 'Выбрать стиль',
-    prompt: 'Команде нужно выбрать способ распределить новую задачу, а у участников есть разный опыт и идеи.',
-    situation: 'Какой формат взаимодействия уместен в этой ситуации?',
-    options: [
-      {id: 'democratic', label: 'Демократический: собрать варианты, обсудить критерии и договориться.', correct: true, explanation: 'Верно: общий выбор помогает учесть опыт участников и повысить включённость.'},
-      {id: 'autocratic', label: 'Авторитарный: руководитель сразу назначает решение без обсуждения.', correct: false, explanation: 'Такой формат бывает нужен в дефиците времени, но не использует доступный опыт команды.'},
-      {id: 'free', label: 'Свободный: не задавать рамки и ждать, что решение появится само.', correct: false, explanation: 'Свобода без общей цели и критериев может оставить задачу без движения.'},
-    ],
-    principle: 'Стиль — это выбор формата под задачу, а не постоянная характеристика руководителя.',
-  },
-]
-
-const channelTaskBank: PracticeTask[] = [
-  coreTasks.find(task => task.id === 'channel')!,
-  {
-    id: 'channel-directive', skill: 'Канал', icon: 'fa-tower-cell', title: 'Начать разговор',
-    prompt: 'Перед запуском нужно быстро согласовать действия команды: времени мало, задача понятна, а роли уже распределены.',
-    situation: 'С какой реплики лучше начать?',
-    options: [
-      {id: 'directive', label: '«Берём план: ты готовишь цифры, ты — письмо, я проверяю в 15:00».', correct: true, explanation: 'Верно: ситуация требует короткой, ясной координации и конкретных действий.'},
-      {id: 'caring', label: '«Давайте сначала поделимся, как каждый относится к этой задаче».', correct: false, explanation: 'Контакт важен, но он не решает задачу быстрой синхронизации.'},
-      {id: 'reflective', label: '«Подумайте каждый в тишине и вернёмся к разговору завтра».', correct: false, explanation: 'Пауза полезна не всегда: здесь она создаст лишнюю задержку.'},
-    ],
-    principle: 'Канал выбирают по потребностям момента: ясная директива может быть заботой о времени и нагрузке.',
-  },
-  {
-    id: 'channel-question', skill: 'Канал', icon: 'fa-tower-cell', title: 'Начать разговор',
-    prompt: 'Коллега принёс решение, но вы видите в нём риск и хотите понять ход мысли, не обесценивая работу.',
-    situation: 'Какая реплика поможет начать диалог?',
-    options: [
-      {id: 'question', label: '«По каким критериям ты сравнивал(а) варианты и какой риск считаешь главным?»', correct: true, explanation: 'Верно: конкретный вопрос приглашает объяснить логику решения и не звучит как нападение.'},
-      {id: 'judgement', label: '«Это решение слишком слабое, переделай».', correct: false, explanation: 'Оценка без вопроса вызывает защиту и не даёт понять, где именно расхождение.'},
-      {id: 'joke', label: '«Ну что, снова выбираем самый опасный путь?»', correct: false, explanation: 'Шутка может прозвучать как укол, когда нужно аккуратно разобрать риск.'},
-    ],
-    principle: 'Конкретные вопросы полезны, когда важно исследовать решение, а не выиграть спор.',
-  },
-]
-
-const repairTaskBank: PracticeTask[] = [
-  coreTasks.find(task => task.id === 'repair')!,
-  {
-    id: 'repair-emotion', skill: 'Восстановление', icon: 'fa-wrench', title: 'Исправить реплику',
-    prompt: 'После вашей резкой фразы собеседник замолчал и отвернулся.',
-    situation: 'Что лучше сказать следующим?',
-    options: [
-      {id: 'acknowledge', label: '«Кажется, я сказал(а) это слишком резко. Прости. Давай я сформулирую спокойнее».', correct: true, explanation: 'Верно: признание своего вклада снижает напряжение и возвращает выбор продолжать разговор.'},
-      {id: 'justify', label: '«Я просто говорю правду, не надо так реагировать».', correct: false, explanation: 'Оправдание обесценивает реакцию и обычно усиливает дистанцию.'},
-      {id: 'pressure', label: '«Не молчи, мне нужен ответ прямо сейчас».', correct: false, explanation: 'Давление в момент перегрузки закрывает возможность восстановить контакт.'},
-    ],
-    principle: 'Восстановление начинается с ответственности за свою реплику, а не с объяснения, почему другой «неправильно» отреагировал.',
-  },
-  {
-    id: 'repair-boundary', skill: 'Восстановление', icon: 'fa-wrench', title: 'Исправить реплику',
-    prompt: 'Разговор зашёл в тупик: собеседник повышает голос, а вы чувствуете, что начинаете отвечать так же.',
-    situation: 'Какой следующий шаг бережнее?',
-    options: [
-      {id: 'pause', label: '«Я хочу решить вопрос, но сейчас мы оба на взводе. Предлагаю вернуться к нему через полчаса».', correct: true, explanation: 'Верно: пауза с ясным намерением и временем возвращения удерживает границу и сохраняет контакт.'},
-      {id: 'win', label: '«Пока не согласишься, разговор не закончен».', correct: false, explanation: 'Борьба за немедленную победу обычно усиливает стресс и сопротивление.'},
-      {id: 'leave', label: 'Молча уйти и больше не возвращаться к теме.', correct: false, explanation: 'Пауза полезна, когда есть договорённость, как и когда разговор продолжится.'},
-    ],
-    principle: 'Пауза — это не уход от проблемы, если вы обозначаете намерение и точку возвращения к разговору.',
-  },
-]
-
-const styleTaskBank: PracticeTask[] = [
-  coreTasks.find(task => task.id === 'style')!,
-  {
-    id: 'style-authoritative', skill: 'Формат', icon: 'fa-people-arrows', title: 'Выбрать стиль',
-    prompt: 'Во время инцидента сервис недоступен, команда знает аварийный регламент, а решение нужно принять за минуты.',
-    situation: 'Какой формат взаимодействия уместен сейчас?',
-    options: [
-      {id: 'authoritative', label: 'Авторитарный: быстро назначить действия по регламенту и время следующей сверки.', correct: true, explanation: 'Верно: при острой ситуации ясное лидерство помогает сократить задержку и неопределённость.'},
-      {id: 'democratic', label: 'Демократический: подробно обсудить все возможные подходы с каждым участником.', correct: false, explanation: 'Обсуждение ценно, но в аварии может отнять время, нужное для восстановления сервиса.'},
-      {id: 'free', label: 'Свободный: дать каждому выбрать, чем заниматься, без общего координатора.', correct: false, explanation: 'Без координации работа может дублироваться или оставить критичные шаги без владельца.'},
-    ],
-    principle: 'Авторитарный формат уместен в дефиците времени, если он опирается на задачу и заканчивается после неё.',
-  },
-  {
-    id: 'style-delegating', skill: 'Формат', icon: 'fa-people-arrows', title: 'Выбрать стиль',
-    prompt: 'Опытный специалист хорошо знает область, результат и границы задачи понятны, а руководитель хочет поддержать самостоятельность.',
-    situation: 'Какой формат лучше выбрать?',
-    options: [
-      {id: 'delegating', label: 'Свободный: согласовать результат и срок, затем дать пространство для самостоятельного решения.', correct: true, explanation: 'Верно: при компетентности и ясной рамке делегирование даёт человеку возможность действовать самостоятельно.'},
-      {id: 'authoritative', label: 'Авторитарный: подробно диктовать каждый шаг и способ выполнения.', correct: false, explanation: 'Избыточный контроль может снизить инициативу там, где компетенция уже есть.'},
-      {id: 'democratic', label: 'Демократический: собирать ежедневное голосование по каждому следующему шагу.', correct: false, explanation: 'Общий выбор не обязателен, когда ответственность уже может быть передана одному владельцу.'},
-    ],
-    principle: 'Свобода работает вместе с понятной ответственностью: результат, срок и границы остаются ясными.',
-  },
-]
-
-const randomTask = <Task extends PracticeTask>(taskBank: Task[]): Task => taskBank[Math.floor(Math.random() * taskBank.length)]
-
-const createTasks = (): PracticeTask[] => {
-  return [
-    randomTask(filterTaskBank),
-    randomTask(channelTaskBank),
-    randomTask(repairTaskBank),
-    randomTask(styleTaskBank),
-  ]
-}
-
-const tasks = ref<PracticeTask[]>(createTasks())
-
-const {state: storedProgress, save: saveProgress} = useLocalStore('pcm-practice-progress', {completed: [] as string[]})
+const {state: storedProgress, save: saveProgress} = useLocalStore('pcm-practice-progress')
 const {state: storedHistory, save: saveHistory} = useLocalStore('pcm-practice-history', {days: [] as PracticeHistoryDay[]})
-const storedCompleted = Array.isArray(storedProgress.value?.completed) ? storedProgress.value.completed : []
-const completed = ref<string[]>(storedCompleted.filter((id: string) => tasks.value.some(task => task.id === id)))
-const activeTaskIndex = ref(0)
-const selectedAnswers = ref<Record<string, string>>({})
-const mistakes = ref(0)
-const startedAt = ref(Date.now())
-const shuffleOptions = (options: PracticeOption[]): PracticeOption[] => {
-  const result = [...options]
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1))
-    ;[result[index], result[randomIndex]] = [result[randomIndex], result[index]]
-  }
-  return result
-}
-const createShuffledOptions = (): Record<string, PracticeOption[]> => Object.fromEntries(
-  tasks.value.map(task => [task.id, shuffleOptions(task.options)]),
-)
-const shuffledOptions = ref<Record<string, PracticeOption[]>>(createShuffledOptions())
-
+const initial = startPractice(storedProgress.value)
+const rounds = shallowRef(initial.rounds)
+const tasks = computed(() => rounds.value[0])
+const roundNumber = computed(() => roundCount - rounds.value.length + 1)
+const selectedAnswers = ref(initial.answers)
+const mistakes = ref(initial.mistakes)
+const startedAt = ref(Date.now() - initial.elapsed)
+const practiceCard = ref<HTMLElement>()
+const completed = computed(() => tasks.value.filter(task =>
+  task.options.some(option => option.id === selectedAnswers.value[task.id] && option.correct),
+).map(task => task.id))
+const activeTaskIndex = ref(Math.max(0, tasks.value.findIndex(task => !completed.value.includes(task.id))))
+const shuffledOptions = computed(() => tasks.value.map(task => shuffle(task.options)))
+const activeOptions = computed(() => shuffledOptions.value[activeTaskIndex.value])
 const activeTask = computed(() => tasks.value[activeTaskIndex.value])
-const activeOptions = computed(() => shuffledOptions.value[activeTask.value.id] ?? activeTask.value.options)
 const activeAnswer = computed(() => activeTask.value.options.find(option => option.id === selectedAnswers.value[activeTask.value.id]))
 const progress = computed(() => `${completed.value.length} / ${tasks.value.length}`)
 const isFinished = computed(() => completed.value.length === tasks.value.length)
@@ -249,42 +84,52 @@ const saveAttempt = (): void => {
   saveHistory()
 }
 
-const selectAnswer = (option: PracticeOption): void => {
-  if (completed.value.includes(activeTask.value.id)) {
-    return
-  }
-  selectedAnswers.value = {...selectedAnswers.value, [activeTask.value.id]: option.id}
-  if (!option.correct) {
-    mistakes.value += 1
-    return
-  }
-  const nextCompleted = [...completed.value, activeTask.value.id]
-  completed.value = nextCompleted
-  storedProgress.value = {completed: completed.value}
+const persistRound = (): void => {
+  storedProgress.value = {
+    rounds: rounds.value.map(round => round.map(task => task.id)),
+    answers: selectedAnswers.value,
+    mistakes: mistakes.value,
+    elapsed: Math.max(0, Date.now() - startedAt.value),
+  } satisfies PracticeProgress
   saveProgress()
-  if (nextCompleted.length === tasks.value.length) {
-    saveAttempt()
-  }
 }
 
-const setActiveTask = (index: number): void => {
+persistRound()
+
+const selectAnswer = (option: PracticeOption): void => {
+  if (completed.value.includes(activeTask.value.id)) return
+  selectedAnswers.value[activeTask.value.id] = option.id
+  if (!option.correct) mistakes.value += 1
+  if (isFinished.value) saveAttempt()
+  persistRound()
+}
+
+const setActiveTask = async (index: number): Promise<void> => {
   activeTaskIndex.value = index
+  await nextTick()
+  const card = practiceCard.value
+  if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({block: 'start'})
 }
 
 const nextTask = (): void => {
-  activeTaskIndex.value = (activeTaskIndex.value + 1) % tasks.value.length
+  const count = tasks.value.length
+  for (let step = 1; step < count; step++) {
+    const index = (activeTaskIndex.value + step) % count
+    if (!completed.value.includes(tasks.value[index].id)) {
+      setActiveTask(index)
+      return
+    }
+  }
+  setActiveTask((activeTaskIndex.value + 1) % count)
 }
 
 const resetPractice = (): void => {
-  completed.value = []
+  rounds.value = rounds.value.length > 1 ? rounds.value.slice(1) : createRounds()
   selectedAnswers.value = {}
   mistakes.value = 0
   startedAt.value = Date.now()
-  activeTaskIndex.value = 0
-  tasks.value = createTasks()
-  shuffledOptions.value = createShuffledOptions()
-  storedProgress.value = {completed: []}
-  saveProgress()
+  setActiveTask(0)
+  persistRound()
 }
 
 const optionClass = (option: PracticeOption): Record<string, boolean> => {
@@ -297,7 +142,7 @@ const optionClass = (option: PracticeOption): Record<string, boolean> => {
 }
 
 const filterOptionMeta = (option: PracticeOption) => {
-  if (!activeTask.value.id.startsWith('filter-')) {
+  if (activeTask.value.skill !== 'filter') {
     return undefined
   }
   return PCM_HINT_FILTERS.find(item => item.value === option.id)
@@ -307,9 +152,9 @@ const filterOptionMeta = (option: PracticeOption) => {
 <template lang="pug">
   .container.practice-page
     ServiceHeading(title="Практикум PCM")
-      | Короткие ситуации, чтобы потренировать наблюдение, канал, восстановление контакта и формат взаимодействия.
+      | В каждой серии четыре ситуации. Выбирайте ответ, который точнее всего подходит к вопросу.
       br
-      | Прогресс сохраняется в этом браузере.
+      | По одной реплике можно заметить фильтр восприятия. Для вывода о личности этого мало. Прогресс сохраняется в этом браузере.
       template(#status)
         span.tag.is-light.ml-auto(:aria-label="'Прогресс: ' + progress") {{ progress }}
 
@@ -318,26 +163,26 @@ const filterOptionMeta = (option: PracticeOption) => {
         p.practice-nav__title Задания
         button.practice-nav__item(
           v-for="(task, index) in tasks"
-          :key="task.id" :aria-label="task.skill" :title="task.skill" :aria-pressed="activeTaskIndex === index"
+          :key="task.id" :aria-label="skills[task.skill].label" :title="skills[task.skill].label" :aria-pressed="activeTaskIndex === index"
           type="button"
           :class="{'is-active': activeTaskIndex === index, 'is-complete': completed.includes(task.id)}"
           @click="setActiveTask(index)"
         )
           span.icon
-            i.fa(:class="completed.includes(task.id) ? 'fa-circle-check' : task.icon")
-          span {{ task.skill }}
-        button.button.is-small.is-light.practice-reset.icon-action(title="Сбросить" aria-label="Сбросить" v-if="completed.length" type="button" @click="resetPractice")
+            i.fa(:class="completed.includes(task.id) ? 'fa-circle-check' : skills[task.skill].icon")
+          span {{ skills[task.skill].label }}
+        button.button.is-small.is-light.practice-reset.icon-action(title="Перейти к другой серии" aria-label="Перейти к другой серии" v-if="!isFinished" type="button" @click="resetPractice")
           span.icon
-            i.fa.fa-rotate-left
-          span Сбросить
+            i.fa.fa-shuffle
+          span Другая серия
 
-      section.practice-card
+      section.practice-card(ref="practiceCard")
         header.practice-card__header
           .practice-card__meta
             span.icon
-              i.fa(:class="activeTask.icon")
-            span {{ activeTask.skill }}
-          span.tag.is-light {{ activeTaskIndex + 1 }} / {{ tasks.length }}
+              i.fa(:class="skills[activeTask.skill].icon")
+            span {{ skills[activeTask.skill].label }}
+          span.tag.is-light Серия {{ roundNumber }} из {{ roundCount }}
         .practice-card__content
           .is-flex.is-align-items-center.is-gap-1.mb-3
             h2.title.is-4.mb-0 {{ activeTask.title }}
@@ -358,21 +203,21 @@ const filterOptionMeta = (option: PracticeOption) => {
               span.icon.practice-option__result(v-if="selectedAnswers[activeTask.id] === option.id")
                 i.fa(:class="option.correct ? 'fa-check' : 'fa-rotate-left'")
               span {{ option.label }}
-          .practice-feedback(v-if="activeAnswer" :class="activeAnswer.correct ? 'is-correct' : 'is-wrong'")
+          .practice-feedback(role="status" v-if="activeAnswer" :class="activeAnswer.correct ? 'is-correct' : 'is-wrong'")
             span.icon
               i.fa(:class="activeAnswer.correct ? 'fa-circle-check' : 'fa-lightbulb'")
             div
               strong {{ activeAnswer.correct ? 'Подходит' : 'Попробуйте ещё' }}
               p {{ activeAnswer.explanation }}
         footer.practice-card__footer
-          p(v-if="isFinished") Все задания пройдены. Можно вернуться к любому и закрепить навык.
-          HintButton(v-else label="Как пройти задание") Выберите вариант, затем переходите к следующему заданию.
+          p(v-if="isFinished") Серия пройдена.
+          HintButton(v-else label="Как пройти задание") Выберите ответ и прочитайте разбор. Можно попробовать ещё раз. «Другая серия» пропускает оставшиеся задания без записи в статистику.
           button.button.is-success(type="button" v-if="isFinished" @click="resetPractice")
             span.icon
               i.fa.fa-rotate-left
-            span Пройти заново
-          button.button.is-info.icon-action(type="button" v-else @click="nextTask" :aria-label="activeTaskIndex === tasks.length - 1 ? 'К началу' : 'Следующее'" :title="activeTaskIndex === tasks.length - 1 ? 'К началу' : 'Следующее'")
-            span {{ activeTaskIndex === tasks.length - 1 ? 'К началу' : 'Следующее' }}
+            span Ещё 4 ситуации
+          button.button.is-info.icon-action(type="button" v-else @click="nextTask" aria-label="Следующее задание" title="Следующее задание")
+            span Следующее
             span.icon
               i.fa.fa-arrow-right
 
@@ -418,8 +263,8 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-card__content .title { margin-bottom: 0.8rem; }
 .practice-prompt { margin: 0; padding: 0.85rem 0.95rem; border-left: 3px solid var(--app-accent); border-radius: 0 0.5rem 0.5rem 0; background: color-mix(in srgb, var(--app-accent) 10%, var(--app-surface)); color: var(--app-text); font-size: 1.03rem; font-weight: 600; line-height: 1.45; }
 .practice-situation { margin: 0.75rem 0; color: var(--app-text-muted); }
-.practice-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.practice-option { display: flex; align-items: flex-start; gap: 0.5rem; min-height: 100%; width: 100%; padding: 0.7rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-muted); color: var(--app-text); cursor: pointer; font-size: 0.84rem; text-align: left; line-height: 1.4; }
+.practice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.practice-option { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: flex-start; gap: 0.5rem; min-height: 100%; width: 100%; padding: 0.7rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-muted); color: var(--app-text); cursor: pointer; font-size: 0.84rem; text-align: left; line-height: 1.4; }
 .practice-option:hover { border-color: var(--app-accent); }
 .practice-option.is-selected { box-shadow: inset 0 0 0 1px var(--app-accent); }
 .practice-option.is-correct { border-color: #23a66a; background: color-mix(in srgb, #23a66a 11%, var(--app-surface)); }
@@ -430,13 +275,13 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-option.is-filter-option:hover { border-color: var(--type-color); background: color-mix(in srgb, var(--type-color) 14%, var(--app-surface)); }
 .practice-option.is-filter-option.is-selected { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--type-color) 70%, transparent); }
 .practice-option__type-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.45rem; color: var(--type-color); font-size: 1.25rem; }
-.practice-option__result { color: var(--app-text-muted); }
+.practice-option__result { flex: none; width: 1rem; height: 1.2rem; }
 .practice-feedback { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; margin-top: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; }
-.practice-feedback.is-correct { background: color-mix(in srgb, #23a66a 12%, var(--app-surface)); color: #187347; }
-.practice-feedback.is-wrong { background: color-mix(in srgb, #e87932 12%, var(--app-surface)); color: #a65617; }
+.practice-feedback.is-correct { background: color-mix(in srgb, #23a66a 12%, var(--app-surface)); color: color-mix(in srgb, #23a66a 46%, var(--app-text)); }
+.practice-feedback.is-wrong { background: color-mix(in srgb, #e87932 12%, var(--app-surface)); color: color-mix(in srgb, #e87932 46%, var(--app-text)); }
 .practice-feedback strong { font-size: 0.86rem; }
 .practice-feedback p { margin: 0.15rem 0 0; color: var(--app-text-muted); font-size: 0.84rem; line-height: 1.4; }
-.practice-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; border-top: 1px solid var(--app-border); background: var(--app-surface-muted); }
+.practice-card__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; border-top: 1px solid var(--app-border); background: var(--app-surface-muted); }
 .practice-card__footer p { margin: 0; color: var(--app-text-muted); font-size: 0.78rem; }
 .practice-stats { padding: 0.8rem; }
 .practice-stats__header { display: grid; gap: 0.65rem; margin-bottom: 0.7rem; }
@@ -479,7 +324,7 @@ const filterOptionMeta = (option: PracticeOption) => {
 @media screen and (max-width: 460px) {
   .practice-card__footer { gap: .5rem; padding: .65rem .85rem; }
   .practice-card__content { padding: .85rem; }
-  .practice-options { grid-template-columns: 1fr; }
+  .practice-options { grid-template-columns: minmax(0, 1fr); }
   .practice-stats__header { display: grid; grid-template-columns: 1fr; align-items: flex-start; }
   .practice-history { grid-template-columns: 1fr; }
 }
