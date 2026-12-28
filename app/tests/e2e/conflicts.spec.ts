@@ -51,6 +51,8 @@ test.describe('@heavy Стратегии разрешения конфликто
     await page.goto('/conflicts')
     await page.getByRole('button', {name: /Подсказка: Стратегии/}).focus()
     await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', {name: 'Практикум', exact: true})).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(page.locator('.conflict-card').first()).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', {level: 1, name: 'Соперничество'})).toBeFocused()
@@ -65,7 +67,7 @@ test.describe('@heavy Стратегии разрешения конфликто
 
   test('Список и подробная страница помещаются на экране во всех оформлениях и темах', async ({page}) => {
     await page.emulateMedia({colorScheme: 'light', reducedMotion: 'reduce'})
-    for (const path of ['/conflicts', '/conflicts/accommodation']) {
+    for (const path of ['/conflicts', '/conflicts/accommodation', '/conflicts/practice']) {
       await page.goto(path)
       const designs = page.getByRole('group', {name: 'Оформление по фильтру восприятия'}).getByRole('button')
       await expect(designs).toHaveCount(7)

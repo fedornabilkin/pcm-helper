@@ -13,6 +13,7 @@ const Needs = () => import('@/components/page/Needs.vue')
 const Practice = () => import('@/components/page/Practice.vue')
 const Dictionary = () => import('@/components/page/Dictionary.vue')
 const Conflicts = () => import('@/components/page/Conflicts.vue')
+const ConflictPractice = () => import('@/components/page/ConflictPractice.vue')
 const ConflictStrategy = () => import('@/components/page/ConflictStrategy.vue')
 
 const routes = [
@@ -117,6 +118,15 @@ const routes = [
             hidePageTitle: true,
         },
         component: Conflicts,
+    },
+    {
+        path: '/conflicts/practice',
+        name: 'conflictPractice',
+        meta: {
+            title: 'Практикум по конфликтам',
+            hidePageTitle: true,
+        },
+        component: ConflictPractice,
     },
     {
         path: '/conflicts/:slug',
