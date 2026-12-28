@@ -4,7 +4,7 @@ import PaymentMethodsButton from "@/components/monetisation/PaymentMethodsButton
 import PremiumAccessButton from "@/components/monetisation/PremiumAccessButton.vue";
 import {useTheme} from "@/core/composable/theme/useTheme";
 
-import {useDesign} from '@/core/composable/theme/useDesign'
+import {useDesign} from '@/pcm/useDesign'
 
 const {design, designs, selectDesign} = useDesign()
 const {isDarkTheme, toggleTheme} = useTheme()
@@ -15,16 +15,15 @@ const themeButtonTitle = computed(() => isDarkTheme.value ? 'Включить с
 footer.footer
   .container
     .is-flex.is-flex-wrap-wrap.is-align-items-center.is-justify-content-space-between.is-gap-3
-      .designs.is-flex.is-align-items-center.is-flex-wrap-wrap.is-gap-2
-        span.is-size-7.has-text-weight-semibold Дизайн
-        .buttons.has-addons.mb-0(role="group" aria-label="Дизайн")
-          button.button.is-small.mb-0(
-            v-for="option in designs" :key="option.id" type="button"
-            :aria-pressed="design === option.id" @click="selectDesign(option.id)"
-          )
-            span.icon
-              i.fa(:class="option.icon" aria-hidden="true")
-            span {{ option.label }}
+      .designs(role="group" aria-label="Оформление по фильтру восприятия")
+        button.button.is-small(
+          v-for="option in designs" :key="option.id" type="button"
+          :data-palette="option.id" :title="option.title"
+          :aria-pressed="design === option.id" @click="selectDesign(option.id)"
+        )
+          span.icon
+            i.fa(:class="option.icon" aria-hidden="true")
+          span {{ option.label }}
       .is-flex.is-align-items-center.is-flex-wrap-wrap.is-gap-3
         PaymentMethodsButton
         PremiumAccessButton
@@ -40,10 +39,24 @@ footer.footer {
   background: var(--app-surface);
   border-top: 1px solid var(--app-border);
 }
-.designs button { min-height: 2.6rem; }
-.designs [aria-pressed=true] {
-  background: var(--app-accent);
-  color: var(--app-surface);
-  border-color: var(--app-accent);
+.designs { display: flex; flex-wrap: wrap; gap: .35rem; }
+.designs button {
+  min-height: 2.6rem;
+  padding-inline: .8em;
+  border-radius: .65rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-color: var(--app-border);
+}
+.designs i { color: var(--tone, var(--app-text)); font-size: .95rem; }
+.designs button:hover, .designs [aria-pressed=true] {
+  border-color: var(--tone, var(--app-text));
+  background: color-mix(in srgb, var(--tone, var(--app-text)) 12%, var(--app-surface));
+}
+.designs [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--tone, var(--app-text)); font-weight: 700; }
+@media (max-width: 760px) {
+  .designs { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .designs button:first-child { grid-column: 1 / -1; }
+  .designs button { padding: .25rem; font-size: clamp(.65rem, 2.75vw, .8rem); }
 }
 </style>

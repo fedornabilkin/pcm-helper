@@ -5,7 +5,7 @@ import Header from './components/template/Header.vue';
 import Footer from './components/template/Footer.vue';
 import ServiceShortcuts from './components/template/ServiceShortcuts.vue';
 
-import {useDesign} from '@/core/composable/theme/useDesign'
+import {useDesign} from '@/pcm/useDesign'
 
 const {design} = useDesign()
 const route = useRoute()
@@ -16,7 +16,7 @@ const showServices = computed(() => [
 </script>
 
 <template lang="pug">
-.app-shell(:data-design="design" :class="{'has-services': showServices}")
+.app-shell(:data-design="design" :data-palette="design" :class="{'has-services': showServices}")
   Header
   ServiceShortcuts(v-if="showServices")
   main.app-main

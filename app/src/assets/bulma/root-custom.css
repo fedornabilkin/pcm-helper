@@ -155,3 +155,25 @@ body,
 @media (max-width: 1023px) {
     .has-services .container:not(.footer .container) { width: 92%; }
 }
+
+[data-palette="logic"] { --tone: #1779bf; }
+[data-palette="persistent"] { --tone: #8643c2; }
+[data-palette="soulful"] { --tone: #cd621b; }
+[data-palette="dreamer"] { --tone: #956036; }
+[data-palette="rebel"] { --tone: #e6b900; }
+[data-palette="activist"] { --tone: #d53943; }
+
+.app-shell:not([data-design="classic"]) {
+    --app-accent: color-mix(in srgb, var(--tone) 65%, var(--app-text));
+    --wash: color-mix(in srgb, var(--tone) 8%, var(--app-surface));
+    --app-border: color-mix(in srgb, var(--tone) 20%, var(--app-surface));
+    --app-shadow: 0 .35rem 1rem rgb(0 0 0 / 6%);
+    --corner: .7rem;
+    background: linear-gradient(var(--wash), var(--app-background) 48rem);
+}
+[data-design="logic"].app-shell { --corner: .3rem; --app-shadow: none; }
+[data-design="persistent"].app-shell { --corner: .45rem; }
+[data-design="soulful"].app-shell { --corner: 1.6rem; }
+[data-design="dreamer"].app-shell { --corner: 1.15rem; }
+[data-design="rebel"].app-shell { --corner: 1.35rem .5rem; }
+[data-design="activist"].app-shell { --corner: .25rem; --app-shadow: none; }
