@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ServiceHeading from '@/components/template/ServiceHeading.vue'
 import HintButton from '@/core/components/HintButton.vue'
+import PracticeQuestionId from '@/pcm/components/PracticeQuestionId.vue'
 import {computed, nextTick, ref, shallowRef} from 'vue'
 import {useLocalStore} from '@/core/composable/store/localStore'
 import {skills, type PracticeOption} from '@/pcm/practice/task'
@@ -29,6 +30,7 @@ const selectedAnswers = ref(initial.answers)
 const mistakes = ref(initial.mistakes)
 const startedAt = ref(Date.now() - initial.elapsed)
 const practiceCard = ref<HTMLElement>()
+const feedback = ref<HTMLElement>()
 const completed = computed(() => tasks.value.filter(task =>
   task.options.some(option => option.id === selectedAnswers.value[task.id] && option.correct),
 ).map(task => task.id))
@@ -96,12 +98,14 @@ const persistRound = (): void => {
 
 persistRound()
 
-const selectAnswer = (option: PracticeOption): void => {
+const selectAnswer = async (option: PracticeOption): Promise<void> => {
   if (completed.value.includes(activeTask.value.id)) return
   selectedAnswers.value[activeTask.value.id] = option.id
   if (!option.correct) mistakes.value += 1
   if (isFinished.value) saveAttempt()
   persistRound()
+  await nextTick()
+  feedback.value?.scrollIntoView({block: 'nearest'})
 }
 
 const setActiveTask = async (index: number): Promise<void> => {
@@ -189,21 +193,24 @@ const filterOptionMeta = (option: PracticeOption) => {
             HintButton(label="Подсказка к заданию") {{ activeTask.principle }}
           blockquote.practice-prompt {{ activeTask.prompt }}
           p.practice-situation {{ activeTask.situation }}
+          PracticeQuestionId(:key="activeTask.id" :id="activeTask.id")
           .practice-options
             button.practice-option(
               v-for="option in activeOptions"
-              :key="option.id"
+              :key="activeTask.id + option.id"
+              :aria-pressed="selectedAnswers[activeTask.id] === option.id"
+              :aria-disabled="completed.includes(activeTask.id)"
               type="button"
               :class="[optionClass(option), {'is-filter-option': filterOptionMeta(option)}]"
               :style="filterOptionMeta(option) ? {'--type-color': filterOptionMeta(option)?.color} : undefined"
               @click="selectAnswer(option)"
             )
-              span.practice-option__type-icon(v-if="filterOptionMeta(option)")
+              span.practice-option__type-icon(aria-hidden="true" v-if="filterOptionMeta(option)")
                 i.fa(:class="filterOptionMeta(option)?.icon")
-              span.icon.practice-option__result(v-if="selectedAnswers[activeTask.id] === option.id")
+              span.icon.practice-option__result(aria-hidden="true" v-if="selectedAnswers[activeTask.id] === option.id")
                 i.fa(:class="option.correct ? 'fa-check' : 'fa-rotate-left'")
               span {{ option.label }}
-          .practice-feedback(role="status" v-if="activeAnswer" :class="activeAnswer.correct ? 'is-correct' : 'is-wrong'")
+          .practice-feedback(ref="feedback" role="status" v-if="activeAnswer" :class="activeAnswer.correct ? 'is-correct' : 'is-wrong'")
             span.icon
               i.fa(:class="activeAnswer.correct ? 'fa-circle-check' : 'fa-lightbulb'")
             div
@@ -214,7 +221,7 @@ const filterOptionMeta = (option: PracticeOption) => {
           HintButton(v-else label="Как пройти задание") Выберите ответ и прочитайте разбор. Можно попробовать ещё раз. «Другая серия» пропускает оставшиеся задания без записи в статистику.
           button.button.is-success(type="button" v-if="isFinished" @click="resetPractice")
             span.icon
-              i.fa.fa-rotate-left
+              i.fa.fa-rotate-left(aria-hidden="true")
             span Ещё 4 ситуации
           button.button.is-info.icon-action(type="button" v-else @click="nextTask" aria-label="Следующее задание" title="Следующее задание")
             span Следующее
@@ -262,7 +269,7 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-card__content { padding: 1.15rem; }
 .practice-card__content .title { margin-bottom: 0.8rem; }
 .practice-prompt { margin: 0; padding: 0.85rem 0.95rem; border-left: 3px solid var(--app-accent); border-radius: 0 0.5rem 0.5rem 0; background: color-mix(in srgb, var(--app-accent) 10%, var(--app-surface)); color: var(--app-text); font-size: 1.03rem; font-weight: 600; line-height: 1.45; }
-.practice-situation { margin: 0.75rem 0; color: var(--app-text-muted); }
+.practice-situation { margin: .75rem 0 .25rem; color: var(--app-text-muted); }
 .practice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .practice-option { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: flex-start; gap: 0.5rem; min-height: 100%; width: 100%; padding: 0.7rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-muted); color: var(--app-text); cursor: pointer; font-size: 0.84rem; text-align: left; line-height: 1.4; }
 .practice-option:hover { border-color: var(--app-accent); }
@@ -276,6 +283,7 @@ const filterOptionMeta = (option: PracticeOption) => {
 .practice-option.is-filter-option.is-selected { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--type-color) 70%, transparent); }
 .practice-option__type-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.45rem; color: var(--type-color); font-size: 1.25rem; }
 .practice-option__result { flex: none; width: 1rem; height: 1.2rem; }
+.practice-option[aria-disabled=true] { cursor: default; }
 .practice-feedback { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; margin-top: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; }
 .practice-feedback.is-correct { background: color-mix(in srgb, #23a66a 12%, var(--app-surface)); color: color-mix(in srgb, #23a66a 46%, var(--app-text)); }
 .practice-feedback.is-wrong { background: color-mix(in srgb, #e87932 12%, var(--app-surface)); color: color-mix(in srgb, #e87932 46%, var(--app-text)); }
