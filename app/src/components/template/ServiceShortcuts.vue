@@ -6,35 +6,30 @@ const route = useRoute()
 const services = [
   {
     routeName: 'conversation',
-    short: 'Разговор',
     title: 'Навигатор разговора',
     description: 'Подготовить следующий шаг',
     icon: 'fa-comments',
   },
   {
     routeName: 'stress',
-    short: 'Стресс',
     title: 'Стресс-радар',
     description: 'Выбрать бережную реакцию',
     icon: 'fa-life-ring',
   },
   {
     routeName: 'needs',
-    short: 'Ресурс',
     title: 'Потребности и ресурс',
     description: 'Провести личный чек-ин',
     icon: 'fa-seedling',
   },
   {
     routeName: 'practice',
-    short: 'Практика',
     title: 'Практикум PCM',
     description: 'Потренировать навыки',
     icon: 'fa-graduation-cap',
   },
   {
     routeName: 'dictionary',
-    short: 'Словарь',
     title: 'Словарь фраз',
     description: 'Подобрать и сохранить формулировку',
     icon: 'fa-book-open',
@@ -49,61 +44,84 @@ const services = [
         router-link.service-shortcut(
           v-for="service in services"
           :key="service.routeName"
-          :aria-label="service.title" :title="service.description"
+          :aria-label="service.title" :title="service.title"
           :to="{name: service.routeName}"
           :class="{'is-active': route.name === service.routeName}"
         )
           span.icon.service-shortcut__icon
             i.fa(:class="service.icon" aria-hidden="true")
           span.service-shortcut__copy
-            strong.full {{ service.title }}
-            strong.short {{ service.short }}
+            strong {{ service.title }}
             small {{ service.description }}
 </template>
 
 <style scoped>
-.service-shortcuts { margin-bottom: var(--module-gap); }
-.service-shortcuts__links {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: .75rem;
+.service-shortcuts {
+  margin: 0.1rem 0 1rem;
 }
-.service-shortcut {
+
+.service-shortcuts__inner {
   display: flex;
   align-items: center;
-  gap: .65rem;
-  padding: .85rem;
+  gap: 0.75rem;
+}
+
+.service-shortcuts__links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.service-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.55rem;
+  padding: 0.35rem 0.65rem;
   border: 1px solid var(--app-border);
-  border-radius: var(--module-radius);
-  background: var(--app-surface);
+  border-radius: 0.55rem;
+  background: var(--app-surface-soft);
   box-shadow: var(--app-shadow);
   color: var(--app-text);
+  text-decoration: none;
 }
-.service-shortcut:hover, .service-shortcut.is-active { border-color: var(--app-accent); }
+
+.service-shortcut:hover {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.service-shortcut.is-active {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 13%, var(--app-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 36%, transparent), var(--app-shadow);
+}
+
 .service-shortcut__icon {
-  flex: none;
-  width: 2.45rem;
-  height: 2.45rem;
-  border-radius: 50%;
   color: var(--app-accent);
-  background: var(--accent-soft);
   font-size: 1.1rem;
 }
-.service-shortcut__copy { display: grid; line-height: 1.3; }
-strong { color: inherit; font-size: .86rem; }
-small { margin-top: .2rem; color: var(--app-text-muted); font-size: .74rem; }
-.short { display: none; }
-[data-design="line"] .service-shortcut { padding: .5rem; }
-[data-design="line"] .service-shortcut__icon { background: transparent; }
-@media (max-width: 1215px) {
-  .service-shortcut { flex-direction: column; justify-content: center; text-align: center; padding: .65rem .25rem; }
-  small { display: none; }
+
+.service-shortcut__copy {
+  display: grid;
+  line-height: 1.08;
 }
-@media (max-width: 768px) {
-  .full { display: none; }
-  .short { display: block; font-size: clamp(.58rem, 2.6vw, .8rem); }
-  .service-shortcuts__links { gap: .2rem; }
-  .service-shortcut { gap: .2rem; padding-inline: 0; border-radius: .65rem; }
-  .service-shortcut__icon { width: 2rem; height: 2rem; font-size: .95rem; }
+
+.service-shortcut__copy strong { font-size: 0.82rem; }
+.service-shortcut__copy small { margin-top: 0.15rem; color: var(--app-text-muted); font-size: 0.7rem; }
+
+@media screen and (max-width: 767px) {
+  .service-shortcuts__inner { align-items: flex-start; flex-direction: column; gap: 0.4rem; }
+  .service-shortcuts__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .service-shortcut { min-width: 0; }
+  .service-shortcut__copy small { display: none; }
+  .service-shortcut__copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media screen and (max-width: 480px) {
+  .service-shortcuts__links { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
+  .service-shortcut { justify-content: center; min-height: 2.35rem; padding: 0.35rem; }
+  .service-shortcut__copy { display: none; }
 }
 </style>
