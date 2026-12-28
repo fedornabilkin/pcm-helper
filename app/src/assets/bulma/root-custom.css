@@ -199,6 +199,7 @@ body,
 .has-services .container { width: 92%; }
 .has-services .app-main .container .container { width: 100%; }
 .app-shell .footer .container { width: 100%; }
+.app-shell .footer a { color: var(--app-accent); }
 .has-services .app-main :is(.card, .box, .panel) {
     border: 1px solid var(--app-border);
     border-radius: var(--module-radius);
@@ -213,4 +214,12 @@ body,
     }
     .app-shell :is(.service-shortcut, .pcm-learning-nav a):hover { transform: translateY(-2px); }
     .app-shell .designs button:active { transform: scale(.96); }
+}
+
+.pcm-grid.columns { --bulma-column-gap: calc(var(--module-gap) / 2); }
+@media (min-width: 1024px) {
+    [data-design="line"] .pcm-grid > .column { width: 33.3333%; }
+}
+@media (min-width: 769px) {
+    [data-design="paper"] .pcm-grid > .column { width: 50%; }
 }

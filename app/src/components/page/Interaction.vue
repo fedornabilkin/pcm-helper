@@ -81,7 +81,7 @@ service.getInteraction()
 
 .identification-matrix { height: 100%; padding: 0.75rem; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-surface-muted); }
 .identification-matrix .title { margin-bottom: 0.5rem; }
-.identification-matrix__canvas { position: relative; min-height: 310px; aspect-ratio: 1.22; overflow: hidden; color: #09256a; }
+.identification-matrix__canvas { width: 100%; position: relative; min-height: 310px; aspect-ratio: 1.22; overflow: hidden; color: #09256a; }
 .identification-matrix__label { position: absolute; z-index: 2; font-size: clamp(0.74rem, 1.7vw, 1.05rem); font-weight: 700; white-space: nowrap; }
 .identification-matrix__label--top { top: 0; left: 50%; transform: translateX(-50%); }
 .identification-matrix__label--bottom { bottom: 0; left: 50%; transform: translateX(-50%); }

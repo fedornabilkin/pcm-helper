@@ -5,22 +5,6 @@ const props = defineProps(['item'])
 const emit = defineEmits(['openModal'])
 const item = props.item
 
-const personalityType = (item: any): string => {
-  if (item.name === 'logic') {
-    return `${item.personalityType} 1,2 #`
-  }
-  return item.personalityType
-}
-
-const bgCard = (item) => {
-  const bg = 'has-background-' + item.color.bulmaName
-  return bg
-  const bg2 = 'has-background-' + item.color.bulmaName + '-50'
-  const text = 'has-text-' + item.color.bulmaName + '-50-invert'
-  return `${bg2} ${text}`
-  // has-background-primary-50 has-text-primary-50-invert
-}
-
 const bgTag = (item) => {
   return item.backgroundColor()
 }
@@ -43,16 +27,16 @@ const openModal = (item, type) => {
 </script>
 
 <template lang="pug">
-  .card(:class="item.name")
-    header.card-header(:class="bgCard(item)")
-      p.card-header-title {{ personalityType(item) }}
+  .card.filter-card(:style="{'--type': 'var(--bulma-' + item.color.bulmaName + ')'}")
+    header.card-header
+      p.card-header-title {{ item.personalityType }}
       .card-header-icon
         span.icon
-          i.fa-xl(:class="headerIcon(item)" style="color:white" aria-hidden='true')
+          i.fa-xl(:class="headerIcon(item)" aria-hidden='true')
     .card-content
       .media
         .media-left
-          figure.image.is-128x128.filter-image
+          figure.image.filter-image
             img(:src="item.img.src" :alt="item.img.alt")
         .media-content
           .content
@@ -60,14 +44,12 @@ const openModal = (item, type) => {
             p.subtitle.is-6 {{ item.getCharacter() }}
 
       article.content
-        .message(:class="bgTag(item)")
-          .message-body
-            | {{ item.description }}
+        p {{ item.description }}
 
         p {{ item.getFace() }}
         hr
 
-        tag-list(:tagclass="bgTag(item)" :tags="item.keywords")
+        tag-list(:tagclass="bgTag(item) + ' is-light'" :tags="item.keywords")
 
         p
           span.icon(title="Витальный вопрос")
@@ -86,61 +68,43 @@ const openModal = (item, type) => {
             i.fa.fa-user-check(:class="item.textColor()" aria-hidden='true')
           | {{ item.getUse() }}
     footer.card-footer
-      a.card-footer-item(:class="item.textColor()" @click="openModal(item, 'word')") Слова
-      a.card-footer-item(:class="item.textColor()" @click="openModal(item, 'needs')") Потребности
-      a.card-footer-item(:class="item.textColor()" @click="openModal(item, 'stress')") Стресс
+      button.card-footer-item(type="button" @click="openModal(item, 'word')") Слова
+      button.card-footer-item(type="button" @click="openModal(item, 'needs')") Потребности
+      button.card-footer-item(type="button" @click="openModal(item, 'stress')") Стресс
 </template>
 
 <style scoped>
-/* ----------------------------------------------
-  URL: https://xsgames.co/animatiss
----------------------------------------------- */
-
-.card.dreamer .card-header-title {
-  animation: blur-out-contract 12s linear both;
-  animation-iteration-count: infinite;
+.filter-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  --tint: color-mix(in srgb, var(--type) 14%, var(--app-surface));
+  --ink: color-mix(in srgb, var(--type) 48%, var(--app-text));
 }
-
-@keyframes blur-out-contract {
-  0% {transform: scale(1); filter: blur(.01px);}
-  20% {transform: scale(0); filter: blur(12px); opacity: 0}
-  25% {transform: scale(1); filter: blur(.01px); opacity: 1}
+.filter-card :deep(.tag) { max-width: 100%; white-space: normal; height: auto; padding-block: .25rem; overflow-wrap: anywhere; }
+.card-header {
+  background: var(--tint);
+  border-radius: var(--module-radius) var(--module-radius) 0 0;
+  box-shadow: none;
+  padding: .2rem .4rem;
 }
-
-.card.rebel .card-header-title{
-  transform: rotate(-4deg);
-}
-
-.card.rebel .card-header-icon span.icon{
-  animation:jello-horizontal 7s linear both;
-  animation-iteration-count: infinite;
-  animation-delay: .3s;
-}
-
-@keyframes jello-horizontal {
-  0% {transform: scaleZ(1);}
-  3% {transform: scale3d(1.25, .75, 1);}
-  4% {transform: scale3d(.75, 1.25, 1);}
-  5% {transform: scale3d(1.15, .85, 1);}
-  6% {transform: scale3d(.95, 1.05, 1);}
-  7% {transform: scale3d(1.05, .95, 1);}
-  100% {transform: scaleZ(1);}
-}
-
-.card.activist .card-header-title {
-  animation: move-right-left 15s linear both;
-  animation-iteration-count: infinite;
-  animation-delay: .3s;
-}
-
-@keyframes move-right-left {
-  0% {transform: translateX(0)}
-  50% {transform: translateX(50px)}
-  100% {transform: translateX(0)}
-}
-
-.filter-image img {
-  border-radius: 6px;
-  object-fit: cover;
+.card-header-title { font-size: 1.15rem; color: var(--ink); }
+.card-header-icon { color: var(--ink); }
+.card-content { flex: 1; padding: var(--module-gap); font-size: .94rem; line-height: 1.6; }
+.media { align-items: center; }
+.media-content { overflow: visible; }
+.subtitle { color: var(--app-text-muted); font-size: .9rem; }
+.filter-image { width: clamp(4rem, 7vw, 6rem); }
+.filter-image img { border-radius: var(--module-radius); }
+.card-footer-item { color: var(--ink); font-weight: 600; padding: .85rem .2rem; font-size: .86rem; }
+.card-footer-item:hover { background: var(--tint); }
+[data-design="paper"] .card-header { background: transparent; border-bottom: 2px solid var(--type); }
+[data-design="paper"] .card-header-title { font: bold 1.5rem Georgia, serif; }
+[data-design="paper"] img { border-radius: 50%; }
+[data-design="line"] .card-header { background: transparent; border-left: 5px solid var(--type); border-bottom: 1px solid var(--app-border); }
+[data-design="line"] .filter-image { width: 4rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .card-header-icon { transition: transform .2s; }
+  .filter-card:hover .card-header-icon { transform: rotate(9deg) scale(1.1); }
 }
 </style>

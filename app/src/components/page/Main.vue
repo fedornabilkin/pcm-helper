@@ -42,8 +42,8 @@ const openModal = (item, type) => {
 <template lang="pug">
 .container.mb-4
   PcmLearningNav
-  .columns.is-multiline
-    .column.is-half-tablet.is-one-third-fullhd(v-for="item in items")
+  .columns.is-multiline.pcm-grid
+    .column.is-half-tablet.is-one-third-widescreen(v-for="item in items" :key="item.name")
       FilterCard(:item="item" @open-modal="openModal")
 
 WordModal(

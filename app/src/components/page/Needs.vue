@@ -491,7 +491,8 @@ const historyStressLabel = (item: NeedsCheckin): string => stressLevels.find(lev
 
 @media screen and (max-width: 768px) {
   .needs-hero { flex-direction: column; gap: 0.5rem; }
-  .needs-layout { grid-template-columns: 1fr; }
+  .needs-layout { grid-template-columns: minmax(0, 1fr); }
+  .needs-environment { grid-template-columns: minmax(0, 1fr); }
   .needs-history__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .needs-context__paired { grid-template-columns: 1fr; }
   .needs-filter-columns { grid-template-columns: 1fr; }

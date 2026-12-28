@@ -29,7 +29,7 @@ const paymentMethods = [
 </script>
 
 <template lang="pug">
-.container
+.container.payment-container
   .payment-methods-page
     section.payment-support-message
       h2.payment-support-message__title Спасибо, что помогаете проекту расти
@@ -66,6 +66,8 @@ const paymentMethods = [
 </template>
 
 <style scoped>
+.payment-container { width: 92%; }
+
 .payment-methods-page {
   margin-top: 1rem;
 }
