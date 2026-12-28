@@ -166,7 +166,7 @@ const currentRoute = (r, i) => {
 }
 
 const getTitle = (r) => {
-  let title = menuList.filter.anchor.full
+  let title = r.name === 'page-not-found' ? r.meta.title : menuList.filter.anchor.full
   const item = menuList[r.name]
   if (item !== undefined) {
     title = item.anchor.full
@@ -199,14 +199,18 @@ const getTitle = (r) => {
               i.fa(:class="item.icon" aria-hidden="true")
             span.is-hidden-mobile.is-hidden-desktop {{ item.anchor.short }}
             span.is-hidden-touch {{ item.anchor.full }}
-  .container.mb-3(v-if="showPageTitle")
+  .container.page-title(v-if="showPageTitle")
     h1.title.is-4 {{ getTitle($route) }}
 </template>
 
 <style scoped>
+.app-header:not(.is-compact) { margin-bottom: var(--page-gap); }
+.page-title { margin-top: var(--page-gap); }
 .header-navigation {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
   min-width: 0;
 }
 
@@ -235,6 +239,7 @@ const getTitle = (r) => {
 
 .app-navigation ul {
   flex-wrap: nowrap;
+  border-bottom: none;
 }
 
 .app-header.is-compact .navbar {
@@ -266,6 +271,10 @@ const getTitle = (r) => {
 .app-header.is-compact .app-navigation a {
   padding-bottom: 0.3rem;
   padding-top: 0.3rem;
+}
+
+@media screen and (min-width: 1024px) and (max-width: 1215px) {
+  .app-navigation a { padding-inline: .5rem; font-size: .85rem; }
 }
 
 @media screen and (max-width: 768px) {

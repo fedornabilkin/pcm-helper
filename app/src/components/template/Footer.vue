@@ -16,18 +16,18 @@ footer.footer
   .container
     .is-flex.is-flex-wrap-wrap.is-align-items-center.is-justify-content-space-between.is-gap-3
       .designs(role="group" aria-label="Оформление по фильтру восприятия")
-        button.button.is-small(
+        button.button.is-small.icon-action(
           v-for="option in designs" :key="option.id" type="button"
-          :data-palette="option.id" :title="option.title"
+          :data-palette="option.id" :aria-label="option.label" :title="option.label + ' — ' + option.title"
           :aria-pressed="design === option.id" @click="selectDesign(option.id)"
         )
           span.icon
             i.fa(:class="option.icon" aria-hidden="true")
           span {{ option.label }}
-      .is-flex.is-align-items-center.is-flex-wrap-wrap.is-gap-3
+      .footer-tools.is-flex.is-align-items-center.is-flex-wrap-wrap.is-gap-2
         PaymentMethodsButton
         PremiumAccessButton
-        a.is-size-7(href="/") pcmhelper.ru © 2025
+        a.is-size-7.is-hidden-mobile(href="/") pcmhelper.ru © 2025
         button.button.is-light.is-rounded(type="button" :title="themeButtonTitle" :aria-label="themeButtonTitle" @click="toggleTheme")
           span.icon
             i.fa(:class="isDarkTheme ? 'fa-sun' : 'fa-moon'")
@@ -35,7 +35,7 @@ footer.footer
 
 <style scoped>
 footer.footer {
-  padding: 1.25rem 4%;
+  padding: var(--page-gap) 0;
   background: var(--app-surface);
   border-top: 1px solid var(--app-border);
 }
@@ -54,9 +54,10 @@ footer.footer {
   background: color-mix(in srgb, var(--tone, var(--app-text)) 12%, var(--app-surface));
 }
 .designs [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--tone, var(--app-text)); font-weight: 700; }
-@media (max-width: 760px) {
-  .designs { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .designs button:first-child { grid-column: 1 / -1; }
-  .designs button { padding: .25rem; font-size: clamp(.65rem, 2.75vw, .8rem); }
+@media (max-width: 768px) {
+  .designs { display: grid; width: 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+  .designs .button { min-width: 0; }
+  .footer-tools { width: 100%; }
+  .footer-tools > :first-child { margin-right: auto; }
 }
 </style>

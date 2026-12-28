@@ -17,6 +17,8 @@
     --bulma-danger-l: 76%;
 
     --app-background: #f6f7f9;
+    --app-accent: #6442a6;
+    --page-gap: 1rem;
     --app-surface: #ffffff;
     --app-surface-soft: rgb(255 255 255 / 94%);
     --app-surface-muted: #f2f4f7;
@@ -36,6 +38,7 @@
     color-scheme: dark;
 
     --app-background: #111418;
+    --app-accent: #c4afff;
     --app-surface: #1b2027;
     --app-surface-soft: rgb(27 32 39 / 94%);
     --app-surface-muted: #252b34;
@@ -152,8 +155,44 @@ body,
     border-color: var(--app-border);
 }
 
-@media (max-width: 1023px) {
-    .has-services .container:not(.footer .container) { width: 92%; }
+/* Единая ширина и шаг основных блоков. Вложенные сетки Bulma сохраняют свои поля. */
+.app-shell .container { width: 92%; }
+.app-shell .container .container { width: 100%; }
+.app-shell .app-main > .container { margin-bottom: var(--page-gap); }
+.app-main > .container > .columns {
+    --bulma-column-gap: calc(var(--page-gap) / 2);
+}
+.app-main > .container > .columns > .column > .card { height: 100%; }
+
+:is(.needs-filter-tags, .conversation-type-tags, .stress-type-tags, .pcm-type-tags).tags {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: .35rem;
+}
+:is(.needs-filter-tags, .conversation-type-tags, .stress-type-tags, .pcm-type-tags).tags .tag {
+    min-width: 0;
+    height: 2.5rem;
+    padding: 0;
+    margin: 0;
+}
+:is(.needs-filter-tags, .conversation-type-tags, .stress-type-tags, .pcm-type-tags).tags .icon { margin: 0; }
+
+@media (max-width: 768px) {
+    :root { --page-gap: .75rem; }
+    .modal .modal-card {
+        width: 92vw;
+        margin: 0;
+        max-height: 92dvh;
+    }
+    .modal .modal-card-head, .modal .modal-card-foot, .modal .modal-card-body { padding: 1rem; }
+    .modal .modal-card-head, .modal .modal-card-foot { gap: .75rem; }
+    .modal .modal-card-title { flex-shrink: 1; min-width: 0; font-size: 1.15rem; line-height: 1.25; overflow-wrap: anywhere; }
+    .modal .modal-card-head .delete { min-width: 1.6rem; min-height: 1.6rem; }
+    .icon-action > span:not(.icon) { display: none; }
+    .icon-action.button { min-height: 2.6rem; min-width: 2.6rem; padding: 0; }
+    .icon-action.button > .icon { margin: 0; font-size: 1rem; }
+    .app-main > .container > .columns .card-content { padding: 1rem; }
+    .app-main > .container > .columns .message-body { padding: .8rem; }
 }
 
 [data-palette="logic"] { --tone: #1779bf; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {ref} from 'vue'
 import {usePremiumAccess} from '@/core/composable/access/premiumAccess'
 
@@ -28,7 +29,7 @@ const submit = (): void => {
 
 <template lang="pug">
   .premium-access
-    button.button.is-small(:class="isPremium ? 'is-warning' : 'is-light'" type="button" @click="open")
+    button.button.is-small.icon-action(:aria-label="isPremium ? 'Premium активен' : 'Premium'" :title="isPremium ? 'Premium активен' : 'Premium'" :class="isPremium ? 'is-warning' : 'is-light'" type="button" @click="open")
       span.icon
         i.fa(:class="isPremium ? 'fa-crown' : 'fa-gem'")
       span {{ isPremium ? 'Premium активен' : 'Premium' }}
@@ -38,11 +39,11 @@ const submit = (): void => {
         .modal-background(@click="isOpen = false")
         .modal-card
           header.modal-card-head
-            p.modal-card-title Premium-доступ
+            .modal-card-title.is-flex.is-align-items-center
+              span Premium-доступ
+              HintButton(label="Как работает Premium") Откройте дополнительные лимиты и возможности в текущей сессии браузера.
             button.delete(type="button" aria-label="Закрыть" @click="isOpen = false")
           section.modal-card-body
-            .content
-              p Откройте дополнительные лимиты и возможности в текущей сессии браузера.
             .notification.is-warning.is-light(v-if="isPremium")
               span.icon
                 i.fa.fa-crown
@@ -72,7 +73,7 @@ const submit = (): void => {
                     li 50 тегов
                     li Объединение импорта, AI-анализ и полная PCM-карта
               button.button.is-primary(type="submit" :disabled="isPremium") Активировать
-          footer.modal-card-foot
+          footer.modal-card-foot.is-hidden-mobile
             button.button(type="button" @click="isOpen = false") Закрыть
 </template>
 

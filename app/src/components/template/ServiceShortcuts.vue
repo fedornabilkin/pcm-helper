@@ -44,20 +44,18 @@ const services = [
         router-link.service-shortcut(
           v-for="service in services"
           :key="service.routeName"
-          :aria-label="service.title" :title="service.title"
+          :aria-label="service.title" :title="service.title + ' — ' + service.description"
           :to="{name: service.routeName}"
           :class="{'is-active': route.name === service.routeName}"
         )
           span.icon.service-shortcut__icon
             i.fa(:class="service.icon" aria-hidden="true")
-          span.service-shortcut__copy
-            strong {{ service.title }}
-            small {{ service.description }}
+          strong.is-hidden-mobile {{ service.title }}
 </template>
 
 <style scoped>
 .service-shortcuts {
-  margin: 0.1rem 0 1rem;
+  margin-bottom: var(--page-gap);
 }
 
 .service-shortcuts__inner {
@@ -68,7 +66,7 @@ const services = [
 
 .service-shortcuts__links {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   width: 100%;
   gap: 0.5rem;
 }
@@ -103,25 +101,12 @@ const services = [
   font-size: 1.1rem;
 }
 
-.service-shortcut__copy {
-  display: grid;
-  line-height: 1.08;
+.service-shortcut strong { font-size: .85rem; line-height: 1.25; color: inherit; }
+@media (max-width: 1215px) {
+  .service-shortcut { justify-content: center; flex-direction: column; text-align: center; padding: .5rem .2rem; }
 }
-
-.service-shortcut__copy strong { font-size: 0.82rem; }
-.service-shortcut__copy small { margin-top: 0.15rem; color: var(--app-text-muted); font-size: 0.7rem; }
-
-@media screen and (max-width: 767px) {
-  .service-shortcuts__inner { align-items: flex-start; flex-direction: column; gap: 0.4rem; }
-  .service-shortcuts__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .service-shortcut { min-width: 0; }
-  .service-shortcut__copy small { display: none; }
-  .service-shortcut__copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-
-@media screen and (max-width: 480px) {
-  .service-shortcuts__links { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
-  .service-shortcut { justify-content: center; min-height: 2.35rem; padding: 0.35rem; }
-  .service-shortcut__copy { display: none; }
+@media (max-width: 768px) {
+  .service-shortcuts__links { gap: .35rem; }
+  .service-shortcut { min-height: 2.75rem; padding: .35rem; }
 }
 </style>
