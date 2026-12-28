@@ -119,10 +119,83 @@ test.describe('@heavy Практикум', () => {
     await expect(page.locator('.practice-history-attempt')).toContainText('1 ошибка')
     await page.reload()
     await expect(page.locator('.practice-nav__item.is-complete')).toHaveCount(4)
+    await expect(currentCode).toHaveCount(0)
     await page.getByRole('button', {name: 'Ещё 4 ситуации'}).click()
     expect(firstRound).not.toContain(await currentCode.innerText())
     await expect(page.locator('.practice-nav__item.is-complete')).toHaveCount(0)
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pcm-practice-history') ?? '{}'))
     expect(saved.days[0].attempts).toMatchObject([{mistakes: 1, total: 4}])
+  })
+
+  test('После пропуска серии можно закончить её без повторной выдачи решённого вопроса', async ({page}) => {
+    await page.goto('/practice')
+    const code = page.locator('.question-id button')
+    const first = await code.innerText()
+    const right = allTasks.find(task => task.id === first)!.options.find(item => item.correct)!
+    await page.getByRole('button', {name: right.label, exact: true}).click()
+    await expect(page.locator('.practice-daily-count')).toHaveText('Сегодня 1 / 48')
+    const skip = page.getByRole('button', {name: 'Перейти к другой серии'})
+    for (let i = 0; i < 12; i++) {
+      await skip.click()
+      await expect(code).not.toHaveText(first)
+    }
+    await expect(page.getByText('Серия 1 из 12')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('.practice-nav__item').first()).toBeDisabled()
+    await expect(page.locator('.practice-nav__item').nth(1)).toHaveAttribute('aria-pressed', 'true')
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', {name: 'Следующее задание'}).click()
+      await expect(code).not.toHaveText(first)
+    }
+    await expect(page.locator('.practice-history-attempt')).toHaveCount(0)
+  })
+
+  test('Все 48 вопросов решаются один раз до местной полуночи', async ({browser}) => {
+    const page = await browser.newPage({timezoneId: 'Asia/Yekaterinburg', viewport: {width: 320, height: 640}})
+    await page.clock.install({time: new Date('2026-03-15T18:58:00Z')})
+    await page.goto('/practice')
+    const code = page.locator('.question-id button')
+    const count = page.locator('.practice-daily-count')
+    const seen = new Set<string>()
+    for (let i = 1; i <= codes.length; i++) {
+      const current = await code.innerText()
+      expect(seen.has(current)).toBe(false)
+      seen.add(current)
+      const task = allTasks.find(item => item.id === current)!
+      const right = task.options.find(item => item.correct)!
+      await page.getByRole('button', {name: right.label, exact: true}).click()
+      if (i === codes.length) break
+      const next = i % 4 === 0 ? 'Ещё 4 ситуации' : 'Следующее задание'
+      await page.getByRole('button', {name: next, exact: true}).click()
+    }
+    await expect(count).toHaveText('Сегодня 48 / 48')
+    await expect(page.getByText(/Все 48 заданий на сегодня выполнены/)).toBeVisible()
+    await expect(page.locator('.practice-card__footer button, .practice-reset')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByText('Практика на сегодня завершена')).toBeVisible()
+    await expect(page.locator('.practice-history-attempt')).toHaveCount(12)
+    await expect(page.locator('.practice-history-day__header')).toContainText('12 серий')
+    await expect(code).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await page.clock.fastForward(125_000)
+    await expect(count).toHaveText('Сегодня 0 / 48')
+    await expect(code).toBeVisible()
+    await expect(page.locator('.practice-nav__item.is-complete')).toHaveCount(0)
+    await expect(page.locator('.practice-history-day')).toHaveCount(1)
+    await page.close()
+  })
+
+  test('Ответ в соседней вкладке исключает вопрос из практики', async ({page, context}) => {
+    await page.goto('/practice')
+    const code = page.locator('.question-id button')
+    const first = await code.innerText()
+    const other = await context.newPage()
+    await other.goto('/practice')
+    await expect(other.locator('.question-id button')).toHaveText(first)
+    const right = allTasks.find(task => task.id === first)!.options.find(item => item.correct)!
+    await page.getByRole('button', {name: right.label, exact: true}).click()
+    await expect(other.locator('.practice-daily-count')).toHaveText('Сегодня 1 / 48')
+    await expect(other.locator('.question-id button')).not.toHaveText(first)
+    await other.close()
   })
 })
