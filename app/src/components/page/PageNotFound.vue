@@ -8,12 +8,9 @@ const goBack = () => {
 </script>
 
 <template lang="pug">
-.panel
-  p.panel-heading Page not found
-  .panel-block
-    button.button.is-primary(@click="goBack") Back
+.container
+  button.button.is-light.icon-action(type="button" title="Назад" aria-label="Назад" @click="goBack")
+    span.icon
+      i.fa.fa-arrow-left(aria-hidden="true")
+    span Назад
 </template>
-
-<style scoped>
-
-</style>

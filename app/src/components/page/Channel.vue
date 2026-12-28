@@ -27,7 +27,7 @@ const openModal = (item) => {
 </script>
 
 <template lang="pug">
-.container.mb-4
+.container
   PcmLearningNav
   .columns.is-multiline
     .column.is-half-tablet.is-one-third-fullhd(v-for="item in items")

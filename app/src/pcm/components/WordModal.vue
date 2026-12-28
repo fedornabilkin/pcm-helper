@@ -17,13 +17,13 @@ const close = () => {
   .modal-card
     header.modal-card-head
       p.modal-card-title Ключевые слова {{ item.personalityType }}
-      button.delete(aria-label='close' @click='close')
+      button.delete(aria-label="Закрыть" @click='close')
     section.modal-card-body
       TagList(:tagclass="item.backgroundColor()" :tags="item.getVerb()")
       hr
       TagList(:tagclass="item.backgroundColor()" :tags="item.getNoun()")
       hr
       TagList(:tagclass="item.backgroundColor()" :tags="item.getAdjective()")
-    footer.modal-card-foot
-      button.button(@click='close' :class="item.backgroundColor()" aria-label="close") Закрыть
+    footer.modal-card-foot.is-hidden-mobile
+      button.button(@click='close' :class="item.backgroundColor()") Закрыть
 </template>

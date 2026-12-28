@@ -66,9 +66,15 @@ const openModal = (item, type) => {
             i.fa.fa-user-check(:class="item.textColor()" aria-hidden='true')
           | {{ item.getUse() }}
     footer.card-footer
-      button.card-footer-item(type="button" :class="item.textColor()" @click="openModal(item, 'word')") Слова
-      button.card-footer-item(type="button" :class="item.textColor()" @click="openModal(item, 'needs')") Потребности
-      button.card-footer-item(type="button" :class="item.textColor()" @click="openModal(item, 'stress')") Стресс
+      button.card-footer-item(type="button" :class="item.textColor()" @click="openModal(item, 'word')" title="Слова" aria-label="Слова")
+        i.fa.is-hidden-tablet.fa-comment-dots(aria-hidden="true")
+        span.is-hidden-mobile Слова
+      button.card-footer-item(type="button" :class="item.textColor()" @click="openModal(item, 'needs')" title="Потребности" aria-label="Потребности")
+        i.fa.is-hidden-tablet.fa-seedling(aria-hidden="true")
+        span.is-hidden-mobile Потребности
+      button.card-footer-item(type="button" :class="item.textColor()" @click="openModal(item, 'stress')" title="Стресс" aria-label="Стресс")
+        i.fa.is-hidden-tablet.fa-life-ring(aria-hidden="true")
+        span.is-hidden-mobile Стресс
 </template>
 
 <style scoped>
@@ -124,7 +130,9 @@ const openModal = (item, type) => {
   object-fit: cover;
 }
 
-.filter-card :deep(.tag) { max-width: 100%; white-space: normal; height: auto; padding-block: .25rem; overflow-wrap: anywhere; }
+.filter-card { display: flex; flex-direction: column; }
+.filter-card .card-content { flex: 1; }
+.filter-card .card-footer-item { min-height: 2.75rem; }
 .media-content { overflow: visible; }
 @media (max-width: 480px), (min-width: 769px) and (max-width: 980px) {
   .filter-image { width: 4rem; height: auto; }

@@ -1,5 +1,4 @@
 <script setup>
-import TagList from "@/pcm/components/TagList.vue";
 
 const props = defineProps(['isActive', 'item'])
 const emit = defineEmits(['close'])
@@ -21,7 +20,7 @@ const close = () => {
   .modal-card
     header.modal-card-head
       p.modal-card-title Примеры {{ item.title }}
-      button.delete(aria-label='close' @click='close')
+      button.delete(aria-label="Закрыть" @click='close')
     section.modal-card-body
       p Концептуальный пример:
       .mb-1(v-for="example in concept" :key="example.id")
@@ -40,6 +39,6 @@ const close = () => {
         p - {{ example.i }}
         p - {{ example.r }}
 
-    footer.modal-card-foot
-      button.button(@click='close' aria-label="close") Закрыть
+    footer.modal-card-foot.is-hidden-mobile
+      button.button(@click='close') Закрыть
 </template>

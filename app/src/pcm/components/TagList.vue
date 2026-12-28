@@ -9,5 +9,5 @@ const props = defineProps(['tagclass', 'tags'])
 </template>
 
 <style scoped>
-
+.tag { max-width: 100%; white-space: normal; height: auto; padding-block: .25rem; overflow-wrap: anywhere; }
 </style>

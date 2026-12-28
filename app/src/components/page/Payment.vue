@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 const paymentMethods = [
   {
     id: 'yookassa',
@@ -38,9 +39,9 @@ const paymentMethods = [
       p
         | Любая поддержка, даже совсем небольшая, — это тёплый знак: проект нужен. Она даёт возможность спокойно думать о следующем шаге, пробовать новые идеи и быстрее превращать их в полезные обновления. Спасибо, что идёте рядом.
 
-    h2.payment-methods-page__title Способы оплаты
-    .columns.is-multiline
-      .column.is-half-tablet.is-one-quarter-desktop(v-for="item in paymentMethods" :key="item.id")
+    h1.payment-methods-page__title Способы оплаты
+    .payment-grid
+      .payment-option(v-for="item in paymentMethods" :key="item.id")
         a.no-decoration(:href="item.url" target="_blank" rel="noopener noreferrer")
           article.card.payment-methods-tile
             .card-content
@@ -49,32 +50,35 @@ const paymentMethods = [
               h3.payment-methods-tile__name {{ item.name }}
               p.payment-methods-tile__description {{ item.description }}
               .mt-2.payment-methods-tile__methods
-                span.logo-method.mr-1(v-for="logo in item.logoMethods" :key="logo")
+                span.logo-method(v-for="logo in item.logoMethods" :key="logo")
                   img(:src="logo" :alt="item.name" loading="lazy")
 
-      .column.is-half-tablet.is-one-quarter-desktop
+      .payment-option
         article.card.payment-methods-tile.payment-qr-card
           .card-content
-            h3.payment-methods-tile__name Оплата по QR-коду
+            .is-flex.is-align-items-center.is-justify-content-center.mb-2
+              h3.payment-methods-tile__name.mb-0 Оплата по QR-коду
+              HintButton(label="Как оплатить по QR-коду") Отсканируйте QR-код камерой телефона, чтобы открыть оплату через ЮKassa.
             a.payment-qr-link(
               href="https://yookassa.ru/my/i/alph_IfsImSb/l"
               target="_blank"
               rel="noopener noreferrer"
             )
               img(src="/monetisation/qr/yookassa-qr.png" alt="QR-код для оплаты через ЮKassa")
-            p.payment-methods-tile__description Отсканируйте QR-код камерой телефона, чтобы открыть оплату через ЮKassa.
 </template>
 
 <style scoped>
-.payment-container { width: 92%; }
-
-.payment-methods-page {
-  margin-top: 1rem;
+.payment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--page-gap);
+}
+@media (max-width: 768px) {
+  .payment-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .payment-support-message {
-  max-width: 760px;
-  margin-bottom: 2rem;
+  margin-bottom: var(--page-gap);
   padding: 1.25rem;
   border: 1px solid color-mix(in srgb, var(--app-border) 78%, #f0a423);
   border-left: 4px solid #f0a423;
@@ -101,18 +105,20 @@ const paymentMethods = [
 }
 
 .payment-methods-page__title {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--page-gap);
   font-size: 1.5rem;
 }
 
 .no-decoration {
+  display: block;
+  height: 100%;
   color: inherit;
   text-decoration: none;
 }
 
 .payment-methods-tile {
   height: 100%;
-  margin-bottom: 20px;
+  margin: 0;
   transition: box-shadow 160ms ease;
 }
 
@@ -173,8 +179,7 @@ const paymentMethods = [
 }
 
 .payment-qr-link {
-  display: inline-block;
-  margin-bottom: 0.75rem;
+  display: block;
 }
 
 .payment-qr-link img {

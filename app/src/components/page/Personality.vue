@@ -28,7 +28,7 @@ service.getFilter()
 </script>
 
 <template lang="pug">
-.container.mb-4
+.container
   PcmLearningNav
   PersonalityStructureGuide(:filters="filters")
   .columns.is-multiline

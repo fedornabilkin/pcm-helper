@@ -19,7 +19,7 @@ const close = () => {
   .modal-card
     header.modal-card-head
       p.modal-card-title Уровни стресса {{ item.personalityType }}
-      button.delete(aria-label='close' @click='close')
+      button.delete(aria-label="Закрыть" @click='close')
     section.modal-card-body
       .message(:class="item.backgroundColor()")
         .message-header
@@ -49,6 +49,6 @@ const close = () => {
             b Поведение:&nbsp;
             | {{ steps.three.behavior }}
 
-    footer.modal-card-foot
-      button.button(@click='close' :class="item.backgroundColor()" aria-label="close") Закрыть
+    footer.modal-card-foot.is-hidden-mobile
+      button.button(@click='close' :class="item.backgroundColor()") Закрыть
 </template>

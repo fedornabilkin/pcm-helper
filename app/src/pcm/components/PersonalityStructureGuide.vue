@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {computed, ref} from "vue";
 
 const props = defineProps<{filters: any[]}>()
@@ -44,20 +45,18 @@ const isSelected = (name: string): boolean => selectedTypes.value.includes(name)
 <template lang="pug">
 section.personality-structure
   .personality-structure__intro
-    .personality-structure__copy
-      h2.title.is-5 Структура личности: «лифт» PCM
-      p В каждом человеке есть все шесть типов в разной последовательности. База помогает выбрать понятный язык контакта, а фаза указывает на актуальные потребности и возможные реакции на стресс.
-    span.tag.is-light Учебная схема, не профиль
-
-  .personality-structure__legend
-    span
+    h2.title.is-5.mb-0 Структура личности: «лифт» PCM
+    HintButton(label="Как сравнить типы личности")
+      | Выберите до двух этажей для сравнения. Повторное нажатие снимает выбор.
+      br
+      | В каждом человеке есть все шесть типов в разной последовательности. Это учебная схема, а не профиль.
+      br
       strong База
       |  — привычный способ воспринимать и начинать контакт.
-    span
+      br
       strong Фаза
-      |  — текущие мотиваторы; она может меняться в течение жизни.
+      |  — текущие мотиваторы и потребности. Она может меняться в течение жизни и влиять на реакции на стресс.
 
-  p.personality-elevator__hint Выберите до двух этажей для сравнения. Повторный клик снимает выбор.
   .personality-elevator(aria-label="Шесть этажей структуры личности")
     button.personality-elevator__floor(
       v-for="item in filters"
@@ -73,30 +72,29 @@ section.personality-structure
         i.fa(:class="typeIcon(item.name)" aria-hidden="true")
       span {{ item.getPerception?.() || item.perception?.short }}
 
-  .personality-comparison(v-if="filters.length")
-    h3.title.is-6(v-if="selectedItems.length") Сравнить два типа
-    .columns.is-variable.is-3(v-if="selectedItems.length")
-      .column.is-half-tablet(v-for="item in selectedItems" :key="item.name")
-        article.card.personality-comparison__card
-          header.card-header(:style="{backgroundColor: typeColor(item)}")
-            p.card-header-title.has-text-white
-              span {{ item.personalityType }}
-              span.icon.personality-comparison__header-icon
-                i.fa(:class="typeIcon(item.name)" aria-hidden="true")
-          .card-content
-            p
-              strong Фильтр: 
-              | {{ item.getPerception?.() || item.perception?.short }}
-            p
-              strong Сильная сторона: 
-              | {{ item.getCharacter?.() || item.character?.strong }}
-            .tags
-              span.tag(v-for="need in needs(item)" :key="need") {{ need }}
+  .personality-comparison(v-if="selectedItems.length")
+    h3.title.is-6 Сравнить два типа
+    .personality-comparison__grid
+      article.card.personality-comparison__card(v-for="item in selectedItems" :key="item.name")
+        header.card-header(:style="{backgroundColor: typeColor(item)}")
+          p.card-header-title.has-text-white
+            span {{ item.personalityType }}
+            span.icon.personality-comparison__header-icon
+              i.fa(:class="typeIcon(item.name)" aria-hidden="true")
+        .card-content
+          p
+            strong Фильтр:&nbsp;
+            | {{ item.getPerception?.() || item.perception?.short }}
+          p
+            strong Сильная сторона:&nbsp;
+            | {{ item.getCharacter?.() || item.character?.strong }}
+          .tags
+            span.tag(v-for="need in needs(item)" :key="need") {{ need }}
 </template>
 
 <style scoped>
 .personality-structure {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--page-gap);
   padding: 1rem;
   border: 1px solid var(--app-border);
   border-radius: 8px;
@@ -106,27 +104,9 @@ section.personality-structure
 
 .personality-structure__intro {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.personality-structure__copy .title {
-  margin-bottom: 0.35rem;
-}
-
-.personality-structure__copy p,
-.personality-structure__legend {
-  color: var(--app-text-muted);
-  line-height: 1.45;
-}
-
-.personality-structure__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin: 0.75rem 0;
-  font-size: 0.88rem;
+  align-items: center;
+  gap: .35rem;
+  margin-bottom: .75rem;
 }
 
 .personality-elevator {
@@ -158,18 +138,24 @@ section.personality-structure
 .personality-elevator__floor > span:last-child { color: var(--app-text-muted); }
 .personality-elevator__floor:hover { background: var(--app-surface-muted); }
 .personality-elevator__floor.is-selected { box-shadow: inset 0 0 0 3px var(--type-color), 0 0.25rem 0.75rem color-mix(in srgb, var(--type-color) 30%, transparent); font-weight: 700; }
-.personality-elevator__hint { margin: 0.75rem 0 0.45rem; color: var(--app-text-muted); font-size: 0.85rem; }
 
 .personality-comparison { margin-top: 1rem; }
 .personality-comparison .title { margin-bottom: 0.75rem; }
-.personality-comparison__card { height: 100%; }
+.personality-comparison__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--page-gap); }
 .personality-comparison__card .card-header-title { align-items: center; }
 .personality-comparison__header-icon { width: 1.6rem; height: 1.6rem; margin-left: auto; font-size: 1.4rem; }
 .personality-comparison__card p { margin: 0.4rem 0; font-size: 0.9rem; }
 .personality-comparison__card .tags { margin-top: 0.65rem; }
 
+.personality-comparison__card .tag { height: auto; white-space: normal; padding-block: .25rem; }
+
+@media (min-width: 769px) and (max-width: 959px) {
+  .personality-elevator { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .personality-elevator__floor:nth-child(3n) { border-right: 0; }
+  .personality-elevator__floor:nth-child(n + 4) { border-top: 1px solid var(--app-border); }
+}
 @media screen and (max-width: 768px) {
-  .personality-structure__intro { flex-direction: column; }
+  .personality-structure { padding: .75rem; }
   .personality-elevator { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .personality-elevator__floor:nth-child(2n) { border-right: 0; }
   .personality-elevator__floor:nth-child(n + 3) { border-top: 1px solid var(--app-border); }

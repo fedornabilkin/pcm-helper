@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintButton from '@/core/components/HintButton.vue'
 import {useRoute} from "vue-router";
 
 import {useDesign} from '@/pcm/useDesign'
@@ -41,20 +42,19 @@ section.pcm-learning-nav(aria-label="Навигатор по PCM")
   .pcm-learning-nav__heading
     .filter-example(v-if="selected.example" :key="selected.id")
       i.fa(:class="selected.icon" aria-hidden="true")
-      div
-        h2.title.is-5 {{ selected.title }}
-        p «{{ selected.example }}»
+      h2.title.is-5 {{ selected.title }}
+      HintButton(label="Пример начала разговора") «{{ selected.example }}»
     template(v-else)
       h2.title.is-5 Практика PCM
-      p Начните с наблюдения за словами и реакциями, затем выберите подходящий способ начать разговор.
+      HintButton(label="Как использовать навигатор PCM") Начните с наблюдения за словами и реакциями, затем выберите подходящий способ начать разговор.
   .pcm-learning-nav__steps
     .tabs.is-toggle.is-toggle-rounded.is-small
       ul
         li(v-for="section in sections" :key="section.routeName" :class="{'is-active': isActive(section.routeName)}")
-          router-link(:to="{name: section.routeName}" :title="section.description")
+          router-link(:to="{name: section.routeName}" :title="section.description" :aria-label="section.label")
             span.icon.is-small
               i.fa(:class="section.icon" aria-hidden="true")
-            span {{ section.label }}
+            span.is-hidden-mobile {{ section.label }}
 </template>
 
 <style scoped>
@@ -63,23 +63,20 @@ section.pcm-learning-nav(aria-label="Навигатор по PCM")
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.25rem;
-  padding: 1rem;
+  margin-bottom: var(--page-gap);
+  padding: .75rem 1rem;
   border: 1px solid var(--app-border);
   border-radius: 8px;
   background: var(--app-surface-soft);
   box-shadow: var(--app-shadow);
 }
 
-.pcm-learning-nav__heading .title {
-  margin-bottom: 0.25rem;
+.pcm-learning-nav__heading {
+  display: flex;
+  gap: .25rem;
+  align-items: center;
 }
-
-.pcm-learning-nav__heading p {
-  margin: 0;
-  color: var(--app-text-muted);
-  font-size: 0.9rem;
-}
+.pcm-learning-nav__heading .title { margin: 0; }
 
 .pcm-learning-nav__steps .tabs {
   margin-bottom: 0;
@@ -109,25 +106,15 @@ section.pcm-learning-nav(aria-label="Навигатор по PCM")
   color: var(--app-text);
 }
 
-@media screen and (max-width: 768px) {
-  .pcm-learning-nav {
-    grid-template-columns: minmax(0, 1fr);
-    margin-right: 0;
-    margin-left: 0;
-    padding: 0.75rem;
-  }
-
-  .pcm-learning-nav__steps .tabs ul {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .35rem;
-    padding: .2rem;
-  }
-  .pcm-learning-nav__steps .tabs li a {
-    padding-inline: .1rem;
-    border-radius: .65rem;
-    font-size: clamp(.6rem, 2.85vw, .8rem);
-    min-height: 2.6rem;
-  }
+@media (max-width: 1023px) {
+  .pcm-learning-nav { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .pcm-learning-nav__steps { width: 100%; }
+  .pcm-learning-nav__steps li { flex: 1; }
+}
+@media (max-width: 768px) {
+  .pcm-learning-nav { padding: .65rem .75rem; }
+  .pcm-learning-nav__heading .title { font-size: 1rem; }
+  .pcm-learning-nav__steps .tabs li a { padding: 0; min-height: 2.6rem; }
+  .pcm-learning-nav__steps .tabs .icon { margin: 0; font-size: 1rem; }
 }
 </style>

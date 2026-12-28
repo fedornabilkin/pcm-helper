@@ -48,7 +48,7 @@ const openModal = (item, type) => {
 
 </script>
 <template lang="pug">
-.container.mb-4
+.container
   PcmLearningNav
   .columns.is-multiline.filter-grid
     .column.is-half-tablet.is-one-third-fullhd(v-for="item in orderedItems" :key="item.name")

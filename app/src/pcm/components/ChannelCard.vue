@@ -38,7 +38,7 @@ const openModal = (item, type) => {
 </script>
 
 <template lang="pug">
-  .card
+  .card.channel-card
     header.card-header
       p.card-header-title {{ item.title }}
     .card-content
@@ -66,9 +66,15 @@ const openModal = (item, type) => {
           span.tag(v-for="tag in ignoreFilter" :class="tag.backgroundColor()")
             | {{ tag.personalityType }}
     footer.card-footer
-      a.card-footer-item.has-text-black(@click="openModal(item, 'examples')") Примеры
+      button.card-footer-item.has-text-black(type="button" aria-label="Примеры" title="Примеры" @click="openModal(item, 'examples')")
+        i.fa.fa-comments.is-hidden-tablet(aria-hidden="true")
+        span.is-hidden-mobile Примеры
 </template>
 
-<style>
-
+<style scoped>
+.channel-card { display: flex; flex-direction: column; }
+.card-content { flex: 1; }
+@media (max-width: 480px), (min-width: 769px) and (max-width: 959px) {
+  .tags.are-large .tag { font-size: .9rem; }
+}
 </style>
